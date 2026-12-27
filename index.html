@@ -1,0 +1,2569 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>GTA: San Andreas — HTML 3D v2</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0d12; font-family: "Segoe UI", system-ui, sans-serif; user-select: none; }
+  canvas { display: block; }
+  #hud { position: fixed; inset: 0; pointer-events: none; color: #fff; text-shadow: 0 2px 3px rgba(0,0,0,.75); z-index: 2; }
+  #radar { position: absolute; top: 18px; left: 18px; width: 164px; height: 164px; border-radius: 50%; border: 3px solid rgba(0,0,0,.8); box-shadow: 0 0 0 2px rgba(255,255,255,.25), 0 6px 16px rgba(0,0,0,.5); background: #20262b; }
+  #topright { position: absolute; top: 16px; right: 24px; text-align: right; }
+  #money { font-size: 34px; font-weight: 800; color: #7dff8a; letter-spacing: .5px; font-family: Impact, "Arial Black", sans-serif; -webkit-text-stroke: 1px rgba(0,0,0,.55); }
+  #stars { font-size: 28px; letter-spacing: 4px; color: #ffd23f; height: 34px; }
+  #stars .off { color: rgba(255,255,255,.16); }
+  #stars .flash { animation: flash .45s infinite alternate; }
+  @keyframes flash { from { opacity: 1; } to { opacity: .35; } }
+  #mission { position: absolute; top: 18px; left: 50%; transform: translateX(-50%); width: min(560px, 52vw); background: rgba(8,10,14,.72); border: 1px solid rgba(255,255,255,.14); border-left: 4px solid #ffd23f; border-radius: 8px; padding: 9px 14px; }
+  #mission h3 { margin: 0 0 3px; font-size: 14px; letter-spacing: .6px; color: #ffd23f; text-transform: uppercase; }
+  #mission p { margin: 0; font-size: 13px; line-height: 1.45; color: #e8e8e8; text-shadow: none; }
+  #mission .prog { color: #7dff8a; font-weight: 700; }
+  #bottom { position: absolute; left: 22px; bottom: 20px; width: 250px; }
+  #hpLabel { font-size: 12px; font-weight: 700; letter-spacing: 1.5px; display: flex; justify-content: space-between; }
+  .bar { height: 13px; border-radius: 7px; background: rgba(0,0,0,.55); border: 1px solid rgba(255,255,255,.25); overflow: hidden; margin-top: 6px; }
+  .bar > i { display: block; height: 100%; background: linear-gradient(90deg,#3ddc6a,#8effa0); width: 100%; transition: width .12s; }
+  #weapon { position: absolute; right: 24px; bottom: 20px; text-align: right; font-size: 13px; line-height: 1.5; min-width: 170px; }
+  #weapon b { display: block; font-size: 22px; color: #ffd23f; font-family: Impact, "Arial Black", sans-serif; letter-spacing: 1px; }
+  #ammo { font-family: Impact, "Arial Black", sans-serif; font-size: 26px; letter-spacing: 1px; }
+  #ammo small { font-size: 15px; color: rgba(255,255,255,.55); }
+  #cross { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; opacity: .85; display: none; }
+  #cross:before, #cross:after { content: ""; position: absolute; background: #fff; box-shadow: 0 0 2px #000; }
+  #cross:before { left: 10px; top: 0; width: 2px; height: 22px; }
+  #cross:after { top: 10px; left: 0; height: 2px; width: 22px; }
+  #speedo { position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); font-size: 14px; font-weight: 600; background: rgba(0,0,0,.55); padding: 7px 16px; border-radius: 8px; display: none; white-space: nowrap; }
+  #speedo b { color: #7dff8a; font-size: 18px; font-family: Impact, "Arial Black", sans-serif; }
+  #area { position: absolute; right: 26px; bottom: 130px; font-family: Impact, "Arial Black", sans-serif; font-size: 30px; letter-spacing: 2px; color: #fff; text-shadow: 0 3px 0 rgba(0,0,0,.6); opacity: 0; transition: opacity .8s; text-align: right; }
+  #hint { position: fixed; left: 50%; bottom: 70px; transform: translateX(-50%); color: #fff; font-size: 14px; background: rgba(0,0,0,.62); padding: 10px 18px; border-radius: 10px; text-align: center; transition: opacity .6s; pointer-events: none; white-space: nowrap; z-index: 3; }
+  #hint b { color: #ffd23f; }
+  #toast { position: fixed; left: 50%; top: 24%; transform: translateX(-50%); font-family: Impact, "Arial Black", sans-serif; font-size: 34px; color: #ffd23f; text-shadow: 0 3px 0 rgba(0,0,0,.7); opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 4; white-space: nowrap; }
+  #bigmsg { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; opacity: 0; transition: opacity .35s; z-index: 5; text-align: center; }
+  #bigmsg h1 { margin: 0; font-family: Impact, "Arial Black", sans-serif; font-size: 86px; letter-spacing: 3px; line-height: 1; text-shadow: 0 5px 0 rgba(0,0,0,.55), 0 10px 30px rgba(0,0,0,.7); }
+  #bigmsg p { margin: 10px 0 0; font-size: 22px; font-weight: 700; text-shadow: 0 2px 4px #000; }
+  #bigmsg.pass h1 { color: #ffd23f; } #bigmsg.pass p { color: #fff; }
+  #bigmsg.fail h1 { color: #ff3b30; } #bigmsg.fail p { color: #ffb3ad; }
+  #bigmsg.wasted h1 { color: #d61f1f; } #bigmsg.wasted p { color: #fff; }
+  #damage { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(circle, rgba(255,0,0,0) 45%, rgba(200,0,0,.75) 100%); opacity: 0; transition: opacity .25s; z-index: 1; }
+  #start { position: fixed; inset: 0; background: radial-gradient(circle at 50% 42%, rgba(24,48,32,.82), rgba(0,0,0,.95)); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 10; cursor: pointer; text-align: center; }
+  #start h1 { font-family: Impact, "Arial Black", sans-serif; font-size: 70px; margin: 0; letter-spacing: 2px; color: #74ff7e; text-shadow: 0 4px 0 #0a4a12, 0 8px 24px rgba(0,0,0,.7); line-height: 1; }
+  #start h2 { font-family: Impact, "Arial Black", sans-serif; font-size: 26px; margin: 6px 0 18px; font-weight: 400; letter-spacing: 6px; color: #ffd23f; }
+  #start p { max-width: 680px; font-size: 15px; line-height: 1.7; color: #d6e6d6; margin: 3px 20px; }
+  #start .keys { margin-top: 12px; font-size: 14px; color: #fff; background: rgba(0,0,0,.35); padding: 10px 18px; border-radius: 10px; line-height: 1.85; max-width: 720px; }
+  #start .keys b { color: #ffd23f; }
+  #start .go { margin-top: 20px; padding: 12px 36px; border: 2px solid #74ff7e; border-radius: 10px; font-size: 19px; font-weight: 700; color: #74ff7e; }
+  #start .ver { position: absolute; bottom: 16px; right: 20px; font-size: 12px; color: rgba(255,255,255,.35); letter-spacing: 1px; }
+</style>
+<style>
+/* ===== MAIN MENU + VOICE CHAT styles (added block, existing styles untouched) ===== */
+#start { overflow-y: auto; overflow-x: hidden; box-sizing: border-box; padding: 26px 14px 34px; }
+#start > * { flex: 0 0 auto; }
+@media (max-height: 780px) { #start { justify-content: flex-start; } }
+#mm-mp, #mm-lobby, #mm-pause { position: fixed; inset: 0; background: radial-gradient(circle at 50% 42%, rgba(24,48,32,.88), rgba(0,0,0,.96)); color: #fff; display: none; flex-direction: column; align-items: center; justify-content: flex-start; z-index: 11; text-align: center; overflow-y: auto; padding: 28px 16px 40px; box-sizing: border-box; }
+#mm-mp h1, #mm-lobby h1, #mm-pause h1 { font-family: Impact, "Arial Black", sans-serif; font-size: 44px; margin: 0 0 4px; letter-spacing: 2px; color: #74ff7e; text-shadow: 0 4px 0 #0a4a12, 0 8px 24px rgba(0,0,0,.7); }
+#mm-mp h2, #mm-lobby h2 { font-family: Impact, "Arial Black", sans-serif; font-size: 18px; margin: 0 0 14px; font-weight: 400; letter-spacing: 4px; color: #ffd23f; }
+.mm-panel { background: rgba(0,0,0,.45); border: 1px solid rgba(255,255,255,.14); border-radius: 12px; padding: 14px 18px; margin: 10px 0; width: min(560px, 92vw); box-sizing: border-box; text-align: left; }
+.mm-panel h3 { margin: 0 0 10px; font-size: 15px; letter-spacing: 1px; color: #ffd23f; text-transform: uppercase; }
+.mm-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 6px 0; }
+.mm-input { flex: 1; min-width: 140px; padding: 10px 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.08); color: #fff; font-size: 15px; outline: none; }
+.mm-input:focus { border-color: #74ff7e; }
+.mm-btn { padding: 10px 18px; border-radius: 8px; border: 2px solid #74ff7e; background: rgba(116,255,126,.08); color: #74ff7e; font-size: 15px; font-weight: 700; cursor: pointer; }
+.mm-btn:hover { background: rgba(116,255,126,.2); }
+.mm-btn.secondary { border-color: rgba(255,255,255,.4); color: #fff; background: rgba(255,255,255,.06); }
+.mm-btn.big { font-size: 19px; padding: 14px 30px; }
+.mm-btns { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin-top: 16px; }
+.mm-vis { display: flex; gap: 8px; }
+.mm-vis button { padding: 8px 14px; border-radius: 8px; border: 1px solid rgba(255,255,255,.3); background: rgba(255,255,255,.06); color: #fff; cursor: pointer; font-weight: 700; }
+.mm-vis button.on { border-color: #ffd23f; color: #ffd23f; background: rgba(255,210,63,.12); }
+#mm-rooms-list { display: flex; flex-direction: column; gap: 8px; }
+.mm-room { display: flex; align-items: center; gap: 10px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); border-radius: 8px; padding: 8px 10px; }
+.mm-room .rn { flex: 1; text-align: left; font-weight: 700; }
+.mm-room .rc { font-family: monospace; color: #ffd23f; font-weight: 700; letter-spacing: 2px; }
+.mm-room .rp { color: rgba(255,255,255,.7); font-size: 13px; }
+.mm-err { color: #ff8a80; font-size: 13px; min-height: 18px; margin-top: 6px; }
+.mm-ok { color: #7dff8a; font-size: 13px; min-height: 18px; margin-top: 6px; }
+#mm-lobby-code { font-family: monospace; font-size: 42px; font-weight: 800; letter-spacing: 6px; color: #ffd23f; margin: 6px 0; }
+#mm-lobby-players { display: flex; flex-direction: column; gap: 6px; }
+.mm-player { display: flex; align-items: center; gap: 8px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); border-radius: 8px; padding: 7px 10px; text-align: left; }
+.mm-player.speaking { border-color: #74ff7e; background: rgba(116,255,126,.14); }
+.mm-player .pn { flex: 1; font-weight: 700; }
+.mm-player .pm { font-size: 15px; }
+.mm-player .pl { color: #ffb3ad; font-size: 12px; }
+#mm-status { font-size: 13px; color: rgba(255,255,255,.75); }
+.mm-voicewarn { max-width: 680px; font-size: 14px; line-height: 1.6; color: #d6e6d6; background: rgba(0,0,0,.35); padding: 10px 16px; border-radius: 10px; margin-top: 12px; }
+.mm-voicewarn #mm-mic { display: inline-block; margin-left: 8px; font-weight: 700; }
+.mm-nickrow { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: center; margin-top: 14px; }
+.mm-nickrow label { font-weight: 700; color: #ffd23f; letter-spacing: 1px; }
+#vc-indicator { position: fixed; top: 92px; right: 24px; z-index: 20; font-size: 13px; font-weight: 700; padding: 6px 12px; border-radius: 20px; pointer-events: none; background: rgba(0,0,0,.55); border: 1px solid rgba(255,255,255,.2); color: #bbb; }
+#vc-indicator.on { color: #7dff8a; border-color: #3ddc6a; background: rgba(10,40,18,.7); }
+#vc-indicator.limit { color: #ffd23f; border-color: #ffd23f; }
+#vc-modal { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; z-index: 30; background: rgba(0,0,0,.65); }
+#vc-modal .box { background: #14181f; border: 1px solid rgba(255,255,255,.2); border-radius: 12px; padding: 22px 26px; max-width: 440px; width: 90vw; color: #fff; text-align: center; }
+#vc-modal h3 { margin: 0 0 10px; color: #ffd23f; }
+#vc-modal p { font-size: 14px; line-height: 1.6; color: #d6e6d6; }
+#mm-chat-feed { position: fixed; left: 22px; bottom: 110px; width: 340px; max-height: 170px; overflow: hidden; z-index: 6; pointer-events: none; font-size: 13px; line-height: 1.5; color: #fff; text-shadow: 0 1px 2px #000; }
+#mm-chat-feed div { background: rgba(0,0,0,.45); border-radius: 6px; padding: 3px 8px; margin-top: 4px; word-break: break-word; }
+#mm-chat-feed b { color: #ffd23f; }
+#mm-chat-input { position: fixed; left: 22px; bottom: 70px; width: 340px; z-index: 21; display: none; padding: 9px 12px; border-radius: 8px; border: 1px solid #74ff7e; background: rgba(0,0,0,.8); color: #fff; font-size: 14px; outline: none; }
+#mm-tab { position: fixed; left: 50%; top: 50%; transform: translate(-50%,-50%); z-index: 22; display: none; background: rgba(0,0,0,.85); border: 1px solid rgba(255,255,255,.25); border-radius: 10px; padding: 14px 20px; min-width: 280px; color: #fff; }
+#mm-tab h3 { margin: 0 0 8px; color: #ffd23f; font-size: 14px; letter-spacing: 1px; }
+#mm-tab .mm-player { margin-top: 4px; }
+</style>
+
+</head>
+<body>
+<div id="damage"></div>
+<div id="hud">
+  <canvas id="radar" width="164" height="164"></canvas>
+  <div id="topright">
+    <div id="money">$00000350</div>
+    <div id="stars"></div>
+  </div>
+  <div id="mission"><h3>Grove Street</h3><p>Загрузка...</p></div>
+  <div id="bottom"><div id="hpLabel"><span>HEALTH</span><span id="hpNum">100</span></div><div class="bar"><i id="hpBar"></i></div></div>
+  <div id="weapon"><b>9mm</b><span id="ammo">12 <small>/ ∞</small></span></div>
+  <div id="cross"></div>
+  <div id="speedo"></div>
+  <div id="area"></div>
+</div>
+<div id="hint"><b>WASD</b> — идти/ехать · <b>Shift</b> — бег · <b>Пробел</b> — прыжок/ручник · <b>F</b> — машина · <b>ЛКМ</b> — стрелять · <b>1 2 3</b> — оружие · <b>R</b> — перезарядка</div>
+<div id="toast"></div>
+<div id="bigmsg"><h1></h1><p></p></div>
+<div id="start">
+  <h1>GTA</h1>
+  <h2>SAN ANDREAS · ONLINE</h2>
+  <p>Город в стиле Лос-Сантоса: Grove Street, Downtown, пляж Санта-Мария, трафик, банда Ballas, полиция и три миссии.</p>
+  <div class="mm-nickrow"><label for="mm-nick">Никнейм:</label><input id="mm-nick" class="mm-input" maxlength="16" placeholder="Твой ник" autocomplete="off" style="max-width:220px"><span id="mm-status">Проверка сервера...</span></div>
+  <div class="mm-voicewarn">🎙 В игре есть голосовой чат. Нажмите V, чтобы включить или выключить микрофон. Ваш голос будут слышать игроки вашей комнаты. <span id="mm-mic">🔇 V — голос: ВЫКЛ</span></div>
+  <div class="mm-btns"><button id="mm-solo" class="mm-btn big">▶ Играть</button><button id="mm-mp-btn" class="mm-btn big">👥 Играть по мультиплееру</button></div>
+  <div class="keys"><b>WASD</b> — движение/машина · <b>Shift</b> — бег · <b>Пробел</b> — прыжок/ручник · <b>F</b> — сесть/выйти<br><b>ЛКМ</b> — огонь · <b>1</b> 9mm · <b>2</b> AK-47 · <b>3</b> Shotgun · <b>R</b> — перезарядка · <b>V</b> — микрофон · <b>T</b> — чат · <b>Tab</b> — игроки · <b>Esc</b> — пауза</div>
+  <div class="ver">DR1XX BUILD · THREE.JS r160</div>
+</div>
+<div id="mm-mp">
+  <h1>МУЛЬТИПЛЕЕР</h1>
+  <h2>КОМНАТЫ</h2>
+  <div class="mm-panel">
+    <div class="mm-row"><button id="mm-mp-back" class="mm-btn secondary">← Назад в главное меню</button><span id="mm-mp-status" style="font-size:13px;color:rgba(255,255,255,.7)"></span></div>
+  </div>
+  <div class="mm-panel">
+    <h3>Создать комнату</h3>
+    <div class="mm-row"><input id="mm-room-name" class="mm-input" maxlength="24" placeholder="Название комнаты" autocomplete="off"><div class="mm-vis"><button id="mm-vis-public" class="on">Публичная</button><button id="mm-vis-private">Приватная</button></div></div>
+    <div class="mm-row"><button id="mm-create" class="mm-btn">Создать комнату</button></div>
+    <div class="mm-err" id="mm-create-err"></div>
+  </div>
+  <div class="mm-panel">
+    <h3>Публичные комнаты</h3>
+    <div id="mm-rooms-list"><div style="color:rgba(255,255,255,.6);font-size:14px">Пока нет публичных комнат — создай свою</div></div>
+  </div>
+  <div class="mm-panel">
+    <h3>Войти по коду</h3>
+    <div class="mm-row"><input id="mm-join-code" class="mm-input" maxlength="8" placeholder="КОД" autocomplete="off" style="text-transform:uppercase;letter-spacing:3px;font-family:monospace"><button id="mm-join" class="mm-btn">Войти по коду</button></div>
+    <div class="mm-err" id="mm-join-err"></div>
+  </div>
+</div>
+<div id="mm-lobby">
+  <h1>ЛОББИ</h1>
+  <h2 id="mm-lobby-name">Комната</h2>
+  <div class="mm-panel" style="text-align:center">
+    <div id="mm-lobby-type" style="color:#ffd23f;font-weight:700;letter-spacing:2px">ПУБЛИЧНАЯ</div>
+    <div id="mm-lobby-code">-----</div>
+    <div class="mm-row" style="justify-content:center"><button id="mm-copy" class="mm-btn secondary">Скопировать код</button><button id="mm-invite" class="mm-btn secondary">🔗 Ссылка для друзей</button></div>
+    <div class="mm-ok" id="mm-lobby-msg"></div>
+  </div>
+  <div class="mm-panel">
+    <h3>Игроки</h3>
+    <div id="mm-lobby-players"></div>
+  </div>
+  <div class="mm-panel">
+    <div class="mm-row"><button id="mm-start-game" class="mm-btn big">▶ Начать игру</button><button id="mm-leave" class="mm-btn secondary">← Выйти из комнаты</button></div>
+  </div>
+</div>
+<div id="mm-pause">
+  <h1>ПАУЗА</h1>
+  <div class="mm-panel" style="text-align:center">
+    <div class="mm-btns"><button id="mm-resume" class="mm-btn big">Продолжить</button><button id="mm-exit" class="mm-btn secondary big">Выйти в главное меню</button></div>
+  </div>
+</div>
+<div id="vc-indicator">🔇 V — голос: ВЫКЛ</div>
+<div id="vc-modal"><div class="box"><h3>Голосовой чат</h3><p>Включить голосовой чат? Ваш голос будут слышать игроки вашей комнаты. Микрофон можно выключить клавишей V в любой момент.</p><div class="mm-btns"><button id="vc-enable" class="mm-btn">Включить</button><button id="vc-cancel" class="mm-btn secondary">Не сейчас</button></div></div></div>
+<div id="mm-chat-feed"></div>
+<input id="mm-chat-input" maxlength="120" placeholder="Сообщение... Enter — отправить, Esc — закрыть" autocomplete="off">
+<div id="mm-tab"><h3>ИГРОКИ В КОМНАТЕ</h3><div id="mm-tab-list"></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js"></script>
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  if (typeof THREE === "undefined") { $("start").innerHTML = "<h1>GTA</h1><h2>SAN ANDREAS · HTML 3D</h2><p>Не загрузился three.js с CDN. Нужен интернет при первом открытии.</p>"; return; }
+  var rand = function (a, b) { return a + Math.random() * (b - a); };
+  var pick = function (a) { return a[Math.floor(Math.random() * a.length)]; };
+  var clamp = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
+  var dist2D = function (ax, az, bx, bz) { return Math.hypot(ax - bx, az - bz); };
+
+  // ================= AUDIO (procedural WebAudio) =================
+  var AC = null, master = null, engineOsc = null, engineGain = null, sirenOsc = null, sirenGain = null;
+  function initAudio() {
+    if (AC) return;
+    try {
+      AC = new (window.AudioContext || window.webkitAudioContext)();
+      master = AC.createGain(); master.gain.value = 0.22; master.connect(AC.destination);
+      engineOsc = AC.createOscillator(); engineOsc.type = "sawtooth"; engineOsc.frequency.value = 55;
+      var eFil = AC.createBiquadFilter(); eFil.type = "lowpass"; eFil.frequency.value = 320;
+      engineGain = AC.createGain(); engineGain.gain.value = 0;
+      engineOsc.connect(eFil); eFil.connect(engineGain); engineGain.connect(master); engineOsc.start();
+      sirenOsc = AC.createOscillator(); sirenOsc.type = "triangle"; sirenOsc.frequency.value = 620;
+      sirenGain = AC.createGain(); sirenGain.gain.value = 0;
+      sirenOsc.connect(sirenGain); sirenGain.connect(master); sirenOsc.start();
+    } catch (e) { AC = null; }
+  }
+  function noiseBurst(dur, vol, freq, q) {
+    if (!AC) return;
+    var len = Math.floor(AC.sampleRate * dur);
+    var buf = AC.createBuffer(1, len, AC.sampleRate);
+    var d = buf.getChannelData(0);
+    for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    var src = AC.createBufferSource(); src.buffer = buf;
+    var f = AC.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = freq || 1800; f.Q.value = q || 0.7;
+    var g = AC.createGain(); g.gain.value = vol || 0.6;
+    src.connect(f); f.connect(g); g.connect(master); src.start();
+  }
+  function tone(f1, f2, dur, type, vol) {
+    if (!AC) return;
+    var o = AC.createOscillator(); o.type = type || "square";
+    o.frequency.setValueAtTime(f1, AC.currentTime);
+    o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), AC.currentTime + dur);
+    var g = AC.createGain(); g.gain.setValueAtTime(vol || 0.25, AC.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, AC.currentTime + dur);
+    o.connect(g); g.connect(master); o.start(); o.stop(AC.currentTime + dur + 0.02);
+  }
+  var SFX = {
+    pistol: function () { noiseBurst(0.11, 0.7, 2600); tone(220, 60, 0.09, "square", 0.22); },
+    ak: function () { noiseBurst(0.08, 0.75, 3400); tone(160, 50, 0.08, "sawtooth", 0.25); },
+    shotgun: function () { noiseBurst(0.32, 0.95, 1100); tone(110, 34, 0.25, "sine", 0.45); },
+    reload: function () { tone(500, 700, 0.06, "square", 0.12); setTimeout(function () { tone(700, 420, 0.07, "square", 0.12); }, 150); },
+    empty: function () { tone(900, 500, 0.04, "square", 0.1); },
+    boom: function () { noiseBurst(0.9, 1.0, 420, 1.2); tone(90, 24, 0.8, "sine", 0.6); },
+    cash: function () { tone(880, 1320, 0.08, "triangle", 0.2); setTimeout(function () { tone(1320, 1760, 0.1, "triangle", 0.18); }, 70); },
+    pass: function () { [523, 659, 784, 1046].forEach(function (f, i) { setTimeout(function () { tone(f, f * 1.01, 0.16, "triangle", 0.28); }, i * 110); }); },
+    fail: function () { [392, 330, 262].forEach(function (f, i) { setTimeout(function () { tone(f, f * 0.96, 0.22, "sawtooth", 0.18); }, i * 160); }); },
+    hit: function () { noiseBurst(0.07, 0.4, 700); },
+    oof: function () { tone(180, 90, 0.14, "sawtooth", 0.2); }
+  };
+
+  // ================= RENDERER / SCENE =================
+  var renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  document.body.insertBefore(renderer.domElement, document.body.firstChild);
+
+  var scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x9fc0e6);
+  scene.fog = new THREE.Fog(0xcadcf0, 110, 420);
+  var camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 1200);
+  camera.position.set(20, 9, 30);
+
+  scene.add(new THREE.HemisphereLight(0xd6e8ff, 0x5a5747, 0.9));
+  var sun = new THREE.DirectionalLight(0xfff0d2, 2.2);
+  sun.position.set(90, 140, 70);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.camera.left = -140; sun.shadow.camera.right = 140; sun.shadow.camera.top = 140; sun.shadow.camera.bottom = -140;
+  sun.shadow.camera.far = 420; sun.shadow.bias = -0.0006;
+  scene.add(sun); scene.add(sun.target);
+  var sunDisc = new THREE.Mesh(new THREE.SphereGeometry(16, 16, 16), new THREE.MeshBasicMaterial({ color: 0xfff4cc, fog: false }));
+  sunDisc.position.set(260, 210, -360); scene.add(sunDisc);
+  for (var ci = 0; ci < 16; ci++) {
+    var cloud = new THREE.Mesh(new THREE.SphereGeometry(rand(9, 17), 7, 6), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.72, fog: false }));
+    cloud.scale.set(rand(1.7, 3), 0.42, 1); cloud.position.set(rand(-420, 420), rand(100, 160), rand(-420, 420)); scene.add(cloud);
+  }
+
+  // ================= WORLD =================
+  var world = new THREE.Group(); scene.add(world);
+  var solids = [];       // {minX,maxX,minZ,maxZ}
+  var mapRects = [];     // {x,z,w,d,kind}
+  var CELL = 64, GRID = 3;
+  var BEACH_X = 236, CITY_MAX = 250;
+
+  function districtAt(x, z) {
+    if (x > 205) return "Santa Maria Beach";
+    if (Math.abs(x) < 105 && Math.abs(z) < 105) return "Downtown Los Santos";
+    if (x < -70 && z > -30) return "Grove Street";
+    if (x < -70) return "Idlewood";
+    if (z > 70) return "East Los Santos";
+    return "Jefferson";
+  }
+  function blockType(bx, bz) {
+    if (bx === 3) return "beach";
+    if (Math.abs(bx) <= 1 && Math.abs(bz) <= 1) return "down";
+    if (bx < -1) return "grove";
+    return "mid";
+  }
+
+  var ground = new THREE.Mesh(new THREE.PlaneGeometry(1100, 1100), new THREE.MeshLambertMaterial({ color: 0x30343a }));
+  ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; world.add(ground);
+  // море и пляж
+  var sea = new THREE.Mesh(new THREE.PlaneGeometry(360, 1100), new THREE.MeshLambertMaterial({ color: 0x2f97c9, transparent: true, opacity: 0.92 }));
+  sea.rotation.x = -Math.PI / 2; sea.position.set(BEACH_X + 180, 0.06, 0); world.add(sea);
+  var foam = new THREE.Mesh(new THREE.PlaneGeometry(3, 1100), new THREE.MeshBasicMaterial({ color: 0xe8f6ff, transparent: true, opacity: 0.65 }));
+  foam.rotation.x = -Math.PI / 2; foam.position.set(BEACH_X + 0.5, 0.08, 0); world.add(foam);
+  mapRects.push({ x: BEACH_X + 180, z: 0, w: 360, d: 1100, kind: 4 });
+  var sandStrip = new THREE.Mesh(new THREE.PlaneGeometry(24, 600), new THREE.MeshLambertMaterial({ color: 0xe2d19a }));
+  sandStrip.rotation.x = -Math.PI / 2; sandStrip.position.set(BEACH_X - 12, 0.07, 0); sandStrip.receiveShadow = true; world.add(sandStrip);
+
+  var matSidewalk = new THREE.MeshLambertMaterial({ color: 0x9b9a93 });
+  var matLawn = new THREE.MeshLambertMaterial({ color: 0x4e8f3e });
+  var matSand = new THREE.MeshLambertMaterial({ color: 0xe2d19a });
+  var matRoof = new THREE.MeshLambertMaterial({ color: 0x6b3f30 });
+  var texCache = {};
+  function makeWindowTex(base, lit, rows, cols) {
+    var key = base + lit + rows + cols;
+    if (texCache[key]) return texCache[key];
+    var c = document.createElement("canvas"); c.width = 64; c.height = 64;
+    var g = c.getContext("2d"); g.fillStyle = base; g.fillRect(0, 0, 64, 64);
+    g.fillStyle = "rgba(0,0,0,.12)"; g.fillRect(0, 0, 64, 4); g.fillRect(0, 60, 64, 4);
+    var cw = 64 / cols, ch = 64 / rows;
+    for (var y = 0; y < rows; y++) for (var x = 0; x < cols; x++) {
+      g.fillStyle = Math.random() < 0.24 ? lit : "rgba(18,26,38,.78)";
+      g.fillRect(x * cw + cw * 0.2, y * ch + ch * 0.22, cw * 0.6, ch * 0.52);
+      g.fillStyle = "rgba(255,255,255,.16)"; g.fillRect(x * cw + cw * 0.2, y * ch + ch * 0.22, cw * 0.6, ch * 0.12);
+    }
+    var t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4;
+    texCache[key] = t; return t;
+  }
+  var buildingCols = [["#d9c2a3", "#ffe9a8"], ["#c97b63", "#ffd9a0"], ["#e3d6bd", "#fff0b8"], ["#7fa7c4", "#fff2c4"], ["#b7a6cf", "#ffe8b0"], ["#e6b36b", "#fff2c0"], ["#9bbf95", "#fff0b0"], ["#d8a3b0", "#ffe9b5"], ["#8fb3b0", "#fff2c0"], ["#a9b7c6", "#fff0b8"]];
+  var leafMat = new THREE.MeshLambertMaterial({ color: 0x2f7d32, side: THREE.DoubleSide });
+  var trunkMat = new THREE.MeshLambertMaterial({ color: 0x7a5a3a });
+  var bushMat = new THREE.MeshLambertMaterial({ color: 0x3d7a34 });
+
+  function addPalm(x, z, s) {
+    s = s || 1;
+    var g = new THREE.Group();
+    var trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.2 * s, 0.36 * s, 5.4 * s, 6), trunkMat);
+    trunk.position.y = 2.7 * s; trunk.castShadow = true; g.add(trunk);
+    for (var i = 0; i < 7; i++) {
+      var leaf = new THREE.Mesh(new THREE.BoxGeometry(3.4 * s, 0.08, 0.72 * s), leafMat);
+      leaf.position.set(Math.cos(i / 7 * Math.PI * 2) * 1.4 * s, 5.4 * s, Math.sin(i / 7 * Math.PI * 2) * 1.4 * s);
+      leaf.rotation.y = -i / 7 * Math.PI * 2; leaf.rotation.z = -0.36; leaf.castShadow = true; g.add(leaf);
+    }
+    g.position.set(x, 0.3, z); world.add(g);
+  }
+  function addTree(x, z, type) {
+    var g = new THREE.Group();
+    var trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.34, 3, 6), trunkMat); trunk.position.y = 1.5; trunk.castShadow = true; g.add(trunk);
+    if (type === "bush") {
+      var b = new THREE.Mesh(new THREE.SphereGeometry(1.1, 8, 6), bushMat); b.position.y = 1.5; b.castShadow = true; g.add(b);
+    } else {
+      var mat = new THREE.MeshLambertMaterial({ color: type === "dark" ? 0x2f5e2a : 0x4d8a3a });
+      [[0, 3.6, 0, 1.9], [1.1, 2.9, 0.5, 1.3], [-1, 3, -0.4, 1.3]].forEach(function (c) {
+        var s = new THREE.Mesh(new THREE.IcosahedronGeometry(c[3], 0), mat); s.position.set(c[0], c[1], c[2]); s.castShadow = true; g.add(s);
+      });
+    }
+    g.position.set(x, 0.3, z); world.add(g); return g;
+  }
+  function addFence(x1, z1, x2, z2, mat) {
+    var len = Math.hypot(x2 - x1, z2 - z1);
+    var f = new THREE.Mesh(new THREE.BoxGeometry(Math.max(Math.abs(x2 - x1), 0.14), 1.3, Math.max(Math.abs(z2 - z1), 0.14)), mat || new THREE.MeshLambertMaterial({ color: 0xf0ece0 }));
+    f.position.set((x1 + x2) / 2, 0.95, (z1 + z2) / 2); f.castShadow = true; world.add(f);
+  }
+  function addHouse(cx, cz, color, w, d, h) {
+    var g = new THREE.Group();
+    var body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshLambertMaterial({ color: color }));
+    body.position.y = h / 2; body.castShadow = true; body.receiveShadow = true; g.add(body);
+    var roof = new THREE.Mesh(new THREE.ConeGeometry(Math.max(w, d) * 0.78, 2.9, 4), matRoof);
+    roof.position.y = h + 1.45; roof.rotation.y = Math.PI / 4; roof.castShadow = true; g.add(roof);
+    var door = new THREE.Mesh(new THREE.BoxGeometry(1.2, 2.2, 0.12), new THREE.MeshLambertMaterial({ color: 0x5a3820 }));
+    door.position.set(0, 1.4, -d / 2 - 0.07); g.add(door);
+    var winMat = new THREE.MeshLambertMaterial({ color: 0xbfe2ff });
+    [[-w / 4 - 0.3, -d / 2 - 0.07], [w / 4 + 0.3, -d / 2 - 0.07]].forEach(function (p) {
+      var wm = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.1, 0.1), winMat); wm.position.set(p[0], 2.3, p[1]); g.add(wm);
+    });
+    g.position.set(cx, 0.3, cz); world.add(g);
+    solids.push({ minX: cx - w / 2, maxX: cx + w / 2, minZ: cz - d / 2, maxZ: cz + d / 2 });
+    mapRects.push({ x: cx, z: cz, w: w, d: d, kind: 1 });
+  }
+
+  // центральный дом CJ на Grove Street: бульвар (bx=-2,bz=0) -> два дома по краям, в центре газон и деревья
+  var cjHouseDone = false;
+  for (var bx = -GRID; bx <= GRID; bx++) {
+    for (var bz = -GRID; bz <= GRID; bz++) {
+      var cx = bx * CELL, cz = bz * CELL;
+      var type = blockType(bx, bz);
+      var slabMat = type === "beach" ? matSand : (type === "grove" ? matLawn : matSidewalk);
+      var slab = new THREE.Mesh(new THREE.BoxGeometry(50, 0.3, 50), slabMat);
+      slab.position.set(cx, 0.15, cz); slab.receiveShadow = true; world.add(slab);
+      mapRects.push({ x: cx, z: cz, w: 50, d: 50, kind: type === "grove" || type === "beach" ? 2 : 0 });
+
+      if (type === "beach") {
+        for (var bi2 = 0; bi2 < 9; bi2++) addPalm(cx + rand(-19, 22), cz + rand(-21, 21), rand(0.9, 1.3));
+        for (var um = 0; um < 3; um++) {
+          var ux = cx + rand(14, 23), uz = cz + rand(-18, 18);
+          var pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.4, 5), new THREE.MeshLambertMaterial({ color: 0xdddddd })); pole.position.set(ux, 1.5, uz); world.add(pole);
+          var top = new THREE.Mesh(new THREE.ConeGeometry(2, 0.7, 10), new THREE.MeshLambertMaterial({ color: pick([0xe04a3a, 0x3a8fe0, 0xffd23f]) })); top.position.set(ux, 3.1, uz); top.castShadow = true; world.add(top);
+        }
+        continue;
+      }
+
+      if (bx === -2 && bz === 0) {
+        // Grove Street: дом CJ слева, дом соседа справа, проезд между ними
+        addHouse(cx - 13, cz + 4, 0x7fae6a, 10, 9, 4.6);
+        addHouse(cx + 13, cz - 6, 0xd9b38c, 10, 9, 4.8);
+        addFence(cx - 23, cz - 20, cx - 1.5, cz - 20); addFence(cx + 1.5, cz - 20, cx + 23, cz - 20);
+        addTree(cx - 4, cz + 8, "bush"); addTree(cx + 5, cz + 12, "green"); addTree(cx - 18, cz + 16, "dark"); addTree(cx + 18, cz + 14, "bush");
+        addTree(cx - 2, cz - 12, "green"); addTree(cx + 8, cz - 14, "bush");
+        cjHouseDone = true;
+        continue;
+      }
+
+      if (type === "grove") {
+        // пригородные домики: 2-3 дома с газонами, заборчиками и деревьями
+        var spots = [[-13, -11], [13, -11], [-13, 12], [13, 12]];
+        var n = Math.random() < 0.6 ? 4 : 3;
+        for (var hi = 0; hi < spots.length; hi++) {
+          var hx = cx + spots[hi][0], hz = cz + spots[hi][1];
+          if (hi === 2 && n < 4) { addTree(cx - 14, cz + 13, "green"); addTree(cx - 6, cz + 17, "bush"); continue; }
+          if (Math.random() < 0.2) { addTree(hx, hz, "bush"); continue; }
+          addHouse(hx, hz, pick([0xd9b38c, 0x9bc48a, 0xc78f7a, 0xe0d2b0, 0x8fa9c4, 0xd8c690]), rand(8, 9.5), rand(7.5, 9), rand(4.2, 5.2));
+        }
+        addTree(cx + rand(-4, 4), cz + rand(-3, 3), "green");
+        if (Math.random() < 0.5) addFence(cx - 23, cz + 23, cx + 23, cz + 23);
+        continue;
+      }
+
+      if (type === "down") {
+        var towers = Math.random() < 0.45 ? 1 : 2;
+        for (var ti = 0; ti < towers; ti++) {
+          var w = towers === 1 ? rand(30, 38) : rand(20, 24), d = towers === 1 ? rand(30, 38) : rand(22, 34);
+          var ox = towers === 1 ? rand(-1.5, 1.5) : (ti === 0 ? -11.5 : 11.5) + rand(-0.8, 0.8), oz = rand(-2, 2);
+          var h = rand(34, 84);
+          var col = pick(buildingCols);
+          var tex = makeWindowTex(col[0], col[1], 4, 4).clone(); tex.needsUpdate = true;
+          tex.repeat.set(Math.max(1, Math.round(w / 7)), Math.max(1, Math.round(h / 7)));
+          var bm = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshLambertMaterial({ map: tex }));
+          var px = cx + ox, pz = cz + oz;
+          bm.position.set(px, h / 2 + 0.3, pz); bm.castShadow = true; bm.receiveShadow = true; world.add(bm);
+          var roof = new THREE.Mesh(new THREE.BoxGeometry(w + 1, 0.8, d + 1), new THREE.MeshLambertMaterial({ color: 0x4e5258 })); roof.position.set(px, h + 0.6, pz); roof.castShadow = true; world.add(roof);
+          if (h > 55) {
+            var ant = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.2, 7, 5), new THREE.MeshLambertMaterial({ color: 0x33383e })); ant.position.set(px, h + 4.4, pz); world.add(ant);
+            var light = new THREE.Mesh(new THREE.SphereGeometry(0.35, 6, 6), new THREE.MeshBasicMaterial({ color: 0xff3b30 })); light.position.set(px, h + 8, pz); world.add(light);
+          }
+          solids.push({ minX: px - w / 2, maxX: px + w / 2, minZ: pz - d / 2, maxZ: pz + d / 2 });
+          mapRects.push({ x: px, z: pz, w: w, d: d, kind: 1 });
+        }
+        continue;
+      }
+
+      // mid: парк или 2-3 здания
+      if (Math.random() < 0.16) {
+        var basin = new THREE.Mesh(new THREE.CylinderGeometry(3, 3.3, 0.9, 18), new THREE.MeshLambertMaterial({ color: 0xbfc3c7 })); basin.position.set(cx, 0.75, cz); basin.castShadow = true; basin.receiveShadow = true; world.add(basin);
+        var water = new THREE.Mesh(new THREE.CylinderGeometry(2.5, 2.5, 0.1, 18), new THREE.MeshLambertMaterial({ color: 0x4fb4e8 })); water.position.set(cx, 1.22, cz); world.add(water);
+        solids.push({ minX: cx - 3.4, maxX: cx + 3.4, minZ: cz - 3.4, maxZ: cz + 3.4 });
+        for (var pk2 = 0; pk2 < 6; pk2++) addTree(cx + rand(-21, 21), cz + rand(-21, 21), pk2 % 2 ? "green" : "dark");
+        continue;
+      }
+      var nB = Math.random() < 0.5 ? 2 : 3;
+      for (var bi3 = 0; bi3 < nB; bi3++) {
+        var bw = nB === 2 ? rand(19, 22) : rand(12, 15), bd = nB === 2 ? rand(26, 40) : rand(20, 42);
+        var box = nB === 2 ? (bi3 === 0 ? -11.5 : 11.5) : (-14.5 + bi3 * 14.5);
+        var bxx = cx + box + rand(-0.5, 0.5), bzz = cz + rand(-2, 2);
+        var bh = rand(11, 30); if (Math.random() < 0.1) bh = rand(34, 46);
+        var bcol = pick(buildingCols);
+        var btex = makeWindowTex(bcol[0], bcol[1], 4, 4).clone(); btex.needsUpdate = true;
+        btex.repeat.set(Math.max(1, Math.round(bw / 6)), Math.max(1, Math.round(bh / 6)));
+        var bmesh = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), new THREE.MeshLambertMaterial({ map: btex }));
+        bmesh.position.set(bxx, bh / 2 + 0.3, bzz); bmesh.castShadow = true; bmesh.receiveShadow = true; world.add(bmesh);
+        var broof = new THREE.Mesh(new THREE.BoxGeometry(bw + 0.8, 0.6, bd + 0.8), new THREE.MeshLambertMaterial({ color: 0x55575c })); broof.position.set(bxx, bh + 0.5, bzz); broof.castShadow = true; world.add(broof);
+        solids.push({ minX: bxx - bw / 2, maxX: bxx + bw / 2, minZ: bzz - bd / 2, maxZ: bzz + bd / 2 });
+        mapRects.push({ x: bxx, z: bzz, w: bw, d: bd, kind: 1 });
+      }
+    }
+  }
+
+  // дорожная разметка
+  var dashMat = new THREE.MeshBasicMaterial({ color: 0xe8c53a });
+  for (var ri = -4; ri <= 3; ri++) {
+    var linePos = ri * CELL + CELL / 2;
+    for (var tj = -4; tj < 4; tj++) {
+      for (var sj = -2; sj <= 2; sj++) {
+        var off = tj * CELL + 32 + sj * 10;
+        var d1 = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.05, 3.4), dashMat); d1.position.set(linePos, 0.04, off); world.add(d1);
+        var d2 = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.05, 0.35), dashMat); d2.position.set(off, 0.04, linePos); world.add(d2);
+      }
+    }
+  }
+  // пальмы вдоль тротуаров и фонари на перекрёстках
+  for (var pi2 = 0; pi2 < 46; pi2++) {
+    var side = Math.random() < 0.5 ? -1 : 1;
+    var lane = (Math.floor(rand(-4, 4)) * CELL + CELL / 2) + side * 23.6;
+    var lz = rand(-215, 215);
+    if (Math.abs(lane) > 213 && lane > 0) continue;
+    addPalm(lane, lz, rand(0.85, 1.15));
+  }
+  var poleMat = new THREE.MeshLambertMaterial({ color: 0x3b3f45 });
+  for (var li = -3; li <= 3; li++) for (var lj = -3; lj <= 3; lj++) {
+    if ((li + lj) % 2 !== 0) continue;
+    var lx = li * CELL + 8.5, lzz = lj * CELL + 8.5;
+    var pole = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 7, 6), poleMat); pole.position.set(lx, 3.8, lzz); pole.castShadow = true; world.add(pole);
+    var lamp = new THREE.Mesh(new THREE.SphereGeometry(0.38, 8, 8), new THREE.MeshBasicMaterial({ color: 0xfff1b8 })); lamp.position.set(lx, 7.4, lzz); world.add(lamp);
+  }
+  // дальние холмы на горизонте (север и запад)
+  var hillMat = new THREE.MeshLambertMaterial({ color: 0x5d7a58 });
+  for (var hi2 = 0; hi2 < 12; hi2++) {
+    var hill = new THREE.Mesh(new THREE.ConeGeometry(rand(60, 120), rand(35, 85), 7), hillMat);
+    hill.position.set(rand(-420, 180), 12, -rand(380, 520));
+    world.add(hill);
+  }
+  for (var hi3 = 0; hi3 < 7; hi3++) {
+    var hill2 = new THREE.Mesh(new THREE.ConeGeometry(rand(60, 110), rand(30, 70), 7), hillMat);
+    hill2.position.set(-rand(360, 480), 10, rand(-300, 300)); world.add(hill2);
+  }
+
+  function circleHitsBoxes(x, z, r) {
+    for (var i = 0; i < solids.length; i++) {
+      var b = solids[i];
+      var nx = Math.max(b.minX, Math.min(x, b.maxX)), nz = Math.max(b.minZ, Math.min(z, b.maxZ));
+      var dx = x - nx, dz = z - nz;
+      if (dx * dx + dz * dz < r * r) return b;
+    }
+    return null;
+  }
+  function lerpAngle(a, b, t) {
+    var d = ((b - a + Math.PI) % (Math.PI * 2)) - Math.PI;
+    if (d < -Math.PI) d += Math.PI * 2;
+    return a + d * t;
+  }
+  function clampWorld(p) {
+    p.x = clamp(p.x, -246, BEACH_X - 8);
+    p.z = clamp(p.z, -246, 246);
+  }
+
+  // ================= FX (трассеры, вспышки, дым) =================
+  var fx = [];
+  function spawnTracer(from, to, color) {
+    var geo = new THREE.BufferGeometry().setFromPoints([from.clone(), to.clone()]);
+    var line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: color || 0xffe27a, transparent: true, opacity: 0.95 }));
+    scene.add(line); fx.push({ obj: line, life: 0.08, max: 0.08, kind: "line" });
+  }
+  function spawnPuff(pos, color, n, big) {
+    for (var i = 0; i < (n || 5); i++) {
+      var r = rand(0.12, 0.3) * (big ? 2.2 : 1);
+      var m = new THREE.Mesh(new THREE.SphereGeometry(r, 6, 6), new THREE.MeshBasicMaterial({ color: color || 0xffd070, transparent: true, opacity: 0.9 }));
+      m.position.copy(pos); scene.add(m);
+      fx.push({ obj: m, life: rand(0.3, 0.55), max: 0.5, kind: "puff", vx: rand(-3, 3) * (big ? 2 : 1), vy: rand(1, 4) * (big ? 1.6 : 1), vz: rand(-3, 3) * (big ? 2 : 1) });
+    }
+  }
+  function spawnExplosion(pos) {
+    spawnPuff(pos, 0xff7a1a, 20, true); spawnPuff(pos, 0xffe27a, 12, true); spawnPuff(pos, 0x333333, 14, true);
+    var flash = new THREE.Mesh(new THREE.SphereGeometry(3, 12, 12), new THREE.MeshBasicMaterial({ color: 0xffb347, transparent: true, opacity: 0.95 }));
+    flash.position.copy(pos); scene.add(flash); fx.push({ obj: flash, life: 0.22, max: 0.22, kind: "flash" });
+    SFX.boom();
+  }
+  function updateFx(dt) {
+    for (var i = fx.length - 1; i >= 0; i--) {
+      var f = fx[i]; f.life -= dt;
+      if (f.kind === "puff") { f.obj.position.x += f.vx * dt; f.obj.position.y += f.vy * dt; f.obj.position.z += f.vz * dt; f.vy -= 7 * dt; }
+      if (f.kind === "flash") { var s = 1 + (1 - f.life / f.max) * 3.5; f.obj.scale.setScalar(s); }
+      if (f.kind === "ring") { var s2 = 1 + (1 - f.life / f.max) * 2.2; f.obj.scale.set(s2, 1, s2); }
+      f.obj.material.opacity = Math.max(0, f.life / f.max);
+      if (f.life <= 0) { scene.remove(f.obj); if (f.obj.geometry) f.obj.geometry.dispose(); if (f.obj.material) f.obj.material.dispose(); fx.splice(i, 1); }
+    }
+  }
+
+  // ================= PLAYER / CJ =================
+  var SPAWN = { x: -104, z: 1, yaw: Math.PI };
+  var player = {
+    pos: new THREE.Vector3(SPAWN.x, 0.3, SPAWN.z), vy: 0, onGround: true, hp: 100, armor: 0, money: 350,
+    wanted: 0, wantedTimer: 0, weapon: 0, inCar: null, shootCd: 0, reloadT: 0, walkPhase: 0, moving: false,
+    wasted: 0, lastHitT: 0
+  };
+  var AMMO_MAX = [12, 30, 6], ammo = [12, 30, 6], RELOAD_TIME = [1.1, 1.7, 2.0];
+  var WPN = [
+    { name: "9mm", dmg: 34, rate: 0.22, mag: 12, spread: 0.01, pellets: 1, sfx: "pistol" },
+    { name: "AK-47", dmg: 40, rate: 0.095, mag: 30, spread: 0.03, pellets: 1, sfx: "ak" },
+    { name: "Shotgun", dmg: 17, rate: 0.8, mag: 6, spread: 0.085, pellets: 7, sfx: "shotgun" }
+  ];
+
+  var playerGroup = new THREE.Group(); scene.add(playerGroup);
+  var gunTip = new THREE.Object3D();
+  (function buildCJ() {
+    var hoodie = new THREE.MeshLambertMaterial({ color: 0x2f8f3a }), pants = new THREE.MeshLambertMaterial({ color: 0x23324f });
+    var skin = new THREE.MeshLambertMaterial({ color: 0x8a5a3c }), white = new THREE.MeshLambertMaterial({ color: 0xf2f2f2 }), black = new THREE.MeshLambertMaterial({ color: 0x111111 });
+    var torso = new THREE.Mesh(new THREE.BoxGeometry(1.05, 1.15, 0.62), hoodie); torso.position.y = 1.72; torso.castShadow = true; playerGroup.add(torso);
+    var hem = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.22, 0.66), black); hem.position.y = 1.2; playerGroup.add(hem);
+    var head = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.62, 0.64), skin); head.position.y = 2.66; head.castShadow = true; playerGroup.add(head);
+    var cap = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.24, 0.74), black); cap.position.set(0, 2.98, -0.04); playerGroup.add(cap);
+    var brim = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.08, 0.44), black); brim.position.set(0, 2.9, -0.5); playerGroup.add(brim);
+    function limb(w, h, d, mat, x, pivotY) {
+      var pivot = new THREE.Group(); pivot.position.set(x, pivotY, 0);
+      var m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.y = -h / 2; m.castShadow = true; pivot.add(m); playerGroup.add(pivot); return pivot;
+    }
+    var u = playerGroup.userData;
+    u.armL = limb(0.34, 1.05, 0.38, hoodie, -0.72, 2.28); u.armR = limb(0.34, 1.05, 0.38, hoodie, 0.72, 2.28);
+    u.legL = limb(0.44, 1.15, 0.48, pants, -0.27, 1.15); u.legR = limb(0.44, 1.15, 0.48, pants, 0.27, 1.15);
+    var shoeL = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.28, 0.72), white); shoeL.position.set(0, -1.05, -0.1); u.legL.add(shoeL);
+    var shoeR = shoeL.clone(); u.legR.add(shoeR);
+    var handL = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.26, 0.38), skin); handL.position.set(0, -1.1, 0); u.armL.add(handL);
+    var handR = handL.clone(); u.armR.add(handR);
+    var gun = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.7, 0.2), new THREE.MeshLambertMaterial({ color: 0x1c1c1c })); gun.position.set(0, -1.2, 0.02); gun.name = "gun"; u.armR.add(gun);
+    gunTip.position.set(0, -1.58, 0.02); u.armR.add(gunTip);
+  })();
+  playerGroup.position.set(SPAWN.x, 0, SPAWN.z); playerGroup.rotation.y = SPAWN.yaw;
+
+  // ================= CARS =================
+  var cars = [], trafficCars = [], copCars = [];
+  var carColors = [0xb3261e, 0x1f5fbf, 0xe6c22a, 0x1f8f4a, 0xdedede, 0x23262b, 0xe06a1b, 0x7a3fb0, 0x18a3a3, 0x8a1f2a];
+  function makeCar(type, color) {
+    var g = new THREE.Group();
+    var dims = type === "sports" ? { w: 2.2, len: 4.5, bodyH: 0.55, bodyY: 0.66, cabH: 0.5, cabY: 1.22, cabL: 1.7, cabZ: 0.2 }
+      : type === "police" ? { w: 2.1, len: 4.7, bodyH: 0.74, bodyY: 0.78, cabH: 0.64, cabY: 1.42, cabL: 2.05, cabZ: 0.15 }
+        : type === "suv" ? { w: 2.2, len: 4.6, bodyH: 0.9, bodyY: 0.88, cabH: 0.78, cabY: 1.62, cabL: 2.2, cabZ: 0.25 }
+          : { w: 2.1, len: 4.4, bodyH: 0.72, bodyY: 0.78, cabH: 0.66, cabY: 1.42, cabL: 2.0, cabZ: 0.25 };
+    var paint = new THREE.MeshLambertMaterial({ color: color });
+    var body = new THREE.Mesh(new THREE.BoxGeometry(dims.w, dims.bodyH, dims.len), paint); body.position.y = dims.bodyY; body.castShadow = true; g.add(body);
+    var hood = new THREE.Mesh(new THREE.BoxGeometry(dims.w - 0.1, 0.24, dims.len * 0.3), paint); hood.position.set(0, dims.bodyY + dims.bodyH / 2 + 0.06, -dims.len * 0.33); hood.castShadow = true; g.add(hood);
+    var cabin = new THREE.Mesh(new THREE.BoxGeometry(dims.w - 0.3, dims.cabH, dims.cabL), new THREE.MeshLambertMaterial({ color: 0x0e141c })); cabin.position.set(0, dims.cabY, dims.cabZ); cabin.castShadow = true; g.add(cabin);
+    var roof = new THREE.Mesh(new THREE.BoxGeometry(dims.w - 0.34, 0.12, dims.cabL - 0.1), paint); roof.position.set(0, dims.cabY + dims.cabH / 2 + 0.05, dims.cabZ); g.add(roof);
+    var wheelGeo = new THREE.CylinderGeometry(0.44, 0.44, 0.34, 12), wheelMat = new THREE.MeshLambertMaterial({ color: 0x141414 });
+    var rims = new THREE.MeshLambertMaterial({ color: 0x9aa0a6 });
+    [[-dims.w / 2 - 0.02, -dims.len * 0.31], [dims.w / 2 + 0.02, -dims.len * 0.31], [-dims.w / 2 - 0.02, dims.len * 0.31], [dims.w / 2 + 0.02, dims.len * 0.31]].forEach(function (w) {
+      var wh = new THREE.Mesh(wheelGeo, wheelMat); wh.rotation.z = Math.PI / 2; wh.position.set(w[0], 0.44, w[1]); wh.castShadow = true; g.add(wh);
+      var hub = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.36, 8), rims); hub.rotation.z = Math.PI / 2; hub.position.set(w[0], 0.44, w[1]); g.add(hub);
+    });
+    var lightMat = new THREE.MeshBasicMaterial({ color: 0xfff2b0 });
+    var hl1 = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.2, 0.08), lightMat); hl1.position.set(-dims.w * 0.3, dims.bodyY + 0.12, -dims.len / 2 - 0.04); g.add(hl1);
+    var hl2 = hl1.clone(); hl2.position.x = dims.w * 0.3; g.add(hl2);
+    var tl = new THREE.MeshBasicMaterial({ color: 0xc21f1f });
+    var t1 = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.18, 0.08), tl); t1.position.set(-dims.w * 0.3, dims.bodyY + 0.14, dims.len / 2 + 0.04); g.add(t1);
+    var t2 = t1.clone(); t2.position.x = dims.w * 0.3; g.add(t2);
+    var lights = null;
+    if (type === "police") {
+      lights = { red: new THREE.MeshBasicMaterial({ color: 0xff2020 }), blue: new THREE.MeshBasicMaterial({ color: 0x2060ff }) };
+      var barR = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.16, 0.3), lights.red); barR.position.set(-0.36, dims.cabY + dims.cabH / 2 + 0.2, dims.cabZ); g.add(barR);
+      var barB = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.16, 0.3), lights.blue); barB.position.set(0.36, dims.cabY + dims.cabH / 2 + 0.2, dims.cabZ); g.add(barB);
+      var stripe = new THREE.Mesh(new THREE.BoxGeometry(dims.w + 0.03, 0.26, dims.len * 0.55), new THREE.MeshLambertMaterial({ color: 0xf0f0f0 })); stripe.position.set(0, dims.bodyY, 0.35); g.add(stripe);
+    }
+    if (type === "taxi") {
+      var sign = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.22, 0.3), new THREE.MeshLambertMaterial({ color: 0x111111 })); sign.position.set(0, dims.cabY + dims.cabH / 2 + 0.2, dims.cabZ); g.add(sign);
+    }
+    scene.add(g);
+    var rec = { group: g, type: type, speed: 0, heading: 0, hp: 100, exploded: false, isPlayer: false, ai: "parked", wobble: 0, lights: lights, steerVis: 0, smokeT: 0, dirX: 0, dirZ: 1, fireT: 0, despawnT: undefined };
+    g.userData.car = rec;
+    return rec;
+  }
+  function carFwd(c) { return { x: Math.sin(c.heading), z: Math.cos(c.heading) }; }
+  function placeCar(c, x, z, heading) { c.group.position.set(x, 0, z); c.heading = heading; c.group.rotation.y = heading; }
+  function addParkedCar(x, z, heading, type, color) {
+    var c = makeCar(type || "sedan", color !== undefined ? color : pick(carColors));
+    placeCar(c, x, z, heading); cars.push(c); return c;
+  }
+  var roadLines = [-224, -160, -96, -32, 32, 96, 160, 224];
+  // припаркованные тачки вдоль дорог
+  for (var pk = 0; pk < 26; pk++) {
+    var line = pick(roadLines.filter(function (v) { return v < 220; }));
+    var horiz = Math.random() < 0.5;
+    var along = Math.floor(rand(-3, 3)) * CELL + rand(8, 50);
+    var sideOff = (Math.random() < 0.5 ? -1 : 1) * 5.4;
+    var t = pick(["sedan", "sedan", "sports", "suv", "taxi"]);
+    if (horiz) addParkedCar(line + sideOff, along, Math.random() < 0.5 ? Math.PI / 2 : -Math.PI / 2, t, t === "taxi" ? 0xf0c419 : undefined);
+    else addParkedCar(along, line + sideOff, Math.random() < 0.5 ? 0 : Math.PI, t, t === "taxi" ? 0xf0c419 : undefined);
+  }
+  // стартовая зелёная тачка у дома CJ
+  var starter = addParkedCar(-96, 5.4, 0, "sedan", 0x2f8f3a);
+  // красная тачка для миссии 1 рядом с Даунтауном? не нужна — любую.
+
+  function spawnTrafficCar() {
+    var line = pick(roadLines);
+    var horiz = Math.random() < 0.5;
+    var dirSign = Math.random() < 0.5 ? 1 : -1;
+    var t = pick(["sedan", "sedan", "sedan", "taxi", "suv", "sports"]);
+    var c = makeCar(t, t === "taxi" ? 0xf0c419 : (t === "sports" && Math.random() < 0.5 ? 0xd81e2a : pick(carColors)));
+    c.ai = "traffic"; c.dirSign = dirSign;
+    if (horiz) placeCar(c, rand(-230, 230), line + dirSign * 3.4, dirSign > 0 ? Math.PI / 2 : -Math.PI / 2);
+    else placeCar(c, line - dirSign * 3.4, rand(-230, 230), dirSign > 0 ? 0 : Math.PI);
+    c.speed = rand(7, 13); c.maxSpeed = c.speed;
+    trafficCars.push(c); cars.push(c); return c;
+  }
+  for (var tr = 0; tr < 12; tr++) spawnTrafficCar();
+  function updateTraffic(dt) {
+    for (var i = 0; i < trafficCars.length; i++) {
+      var c = trafficCars[i];
+      if (c.isPlayer || c.exploded || c.ai !== "traffic") continue;
+      var sp = c.speed;
+      if (c.wobble > 0) { c.wobble -= dt; sp *= 0.15; }
+      var f = carFwd(c);
+      // тормозим перед игроком или другой машиной впереди
+      var nearPlayer = dist2D(c.group.position.x, c.group.position.z, player.pos.x, player.pos.z) < 8;
+      if (nearPlayer) { sp *= 0.2; c.wobble = Math.max(c.wobble, 0.4); }
+      for (var j = 0; j < copCars.length && !nearPlayer; j++) {
+        if (copCars[j].group.position.distanceToSquared(c.group.position) < 64) { sp *= 0.3; }
+      }
+      c.group.position.x += f.x * sp * dt; c.group.position.z += f.z * sp * dt;
+      var lim = 242;
+      if (c.dirSign > 0) { if (c.group.position.x > lim || c.group.position.z > lim) { if (c.dirSign > 0 && Math.abs(f.x) > 0.5) c.group.position.x = -lim; else c.group.position.z = -lim; } }
+      else { if (c.group.position.x < -lim || c.group.position.z < -lim) { if (Math.abs(f.x) > 0.5) c.group.position.x = lim; else c.group.position.z = lim; } }
+      c.group.rotation.y = c.heading;
+      // дым от повреждённой тачки
+      if (c.hp < 35 && !c.exploded && Math.random() < 0.25) spawnPuff(c.group.position.clone().add(new THREE.Vector3(0, 1.3, 0)), 0x444444, 1);
+    }
+  }
+
+  // ================= PEDS & BALLAS =================
+  var peds = [];
+  var shirtCols = [0xc0392b, 0x2980b9, 0xf1c40f, 0x8e44ad, 0x16a085, 0xd35400, 0xecf0f1, 0x2c3e50, 0xe84393, 0x6ab04c];
+  var skinCols = [0xf1c27d, 0xc68642, 0x8d5524, 0xffdbac];
+  function makePed(isBalla) {
+    var g = new THREE.Group();
+    var shirt = new THREE.MeshLambertMaterial({ color: isBalla ? 0x6a2fa0 : pick(shirtCols) });
+    var pant = new THREE.MeshLambertMaterial({ color: isBalla ? 0x1c1c22 : pick([0x222b3a, 0x3b3b3b, 0x4b3a2a, 0x4a5a6a]) });
+    var skin = new THREE.MeshLambertMaterial({ color: isBalla ? pick([0x6b4423, 0x8d5524]) : pick(skinCols) });
+    var torso = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.05, 0.52), shirt); torso.position.y = 1.65; torso.castShadow = true; g.add(torso);
+    var head = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.54, 0.54), skin); head.position.y = 2.48; head.castShadow = true; g.add(head);
+    if (isBalla) { var band = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.14, 0.58), new THREE.MeshLambertMaterial({ color: 0x1a1a1a })); band.position.set(0, 2.68, 0); g.add(band); }
+    function leg(x) { var p = new THREE.Group(); p.position.set(x, 1.12, 0); var m = new THREE.Mesh(new THREE.BoxGeometry(0.38, 1.12, 0.42), pant); m.position.y = -0.56; m.castShadow = true; p.add(m); g.add(p); return p; }
+    var legL = leg(-0.23), legR = leg(0.23);
+    var armL = new THREE.Group(); armL.position.set(-0.62, 2.14, 0); var am = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.95, 0.32), shirt); am.position.y = -0.44; armL.add(am); g.add(armL);
+    var armR = new THREE.Group(); armR.position.set(0.62, 2.14, 0); var am2 = am.clone(); armR.add(am2); g.add(armR);
+    if (isBalla) { var gun = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.55, 0.18), new THREE.MeshLambertMaterial({ color: 0x1b1b1b })); gun.position.set(0, -1.15, 0); armR.add(gun); }
+    scene.add(g);
+    var rec = { group: g, legL: legL, legR: legR, armL: armL, armR: armR, alive: true, hp: isBalla ? 100 : 70, balla: !!isBalla, phase: rand(0, 6), speed: isBalla ? rand(1.2, 1.8) : rand(1.5, 2.3), target: null, deadT: 0, flee: 0, shootT: rand(0.5, 2), size: rand(0.92, 1.06), home: null, fleeFromX: 0, fleeFromZ: 0 };
+    g.userData.ped = rec;
+    return rec;
+  }
+  var cornersOf = function (cx, cz) { return [[cx + 21, cz + 21], [cx - 21, cz + 21], [cx - 21, cz - 21], [cx + 21, cz - 21]]; };
+  function randCornerNear(bx, bz) { var k = cornersOf(bx * CELL, bz * CELL); return k[Math.floor(rand(0, 4))]; }
+  function placePedOnRing(p) {
+    var dx = p.target[0] - p.group.position.x, dz = p.target[1] - p.group.position.z, dist = Math.hypot(dx, dz);
+    if (dist < 1.4) {
+      var cx = Math.round(p.target[0] / CELL) * CELL, cz = Math.round(p.target[1] / CELL) * CELL;
+      var ring = cornersOf(cx, cz), cur = 0, best = 1e9;
+      for (var r = 0; r < 4; r++) { var dd = Math.hypot(ring[r][0] - p.target[0], ring[r][1] - p.target[1]); if (dd < best) { best = dd; cur = r; } }
+      p.target = ring[(cur + 1) % 4];
+    } else {
+      p.group.position.x += dx / dist * p.speed * dtSafe; p.group.position.z += dz / dist * p.speed * dtSafe;
+      p.group.rotation.y = Math.atan2(dx, dz);
+      p.phase += dtSafe * p.speed * 3.4; p.legL.rotation.x = Math.sin(p.phase) * 0.65; p.legR.rotation.x = -Math.sin(p.phase) * 0.65;
+      p.armL.rotation.x = -Math.sin(p.phase) * 0.5; p.armR.rotation.x = Math.sin(p.phase) * 0.5;
+    }
+  }
+  var dtSafe = 0.016;
+  for (var pe = 0; pe < 26; pe++) {
+    var ped = makePed(false);
+    var b = { bx: Math.floor(rand(-3, 3)), bz: Math.floor(rand(-3, 3)) };
+    ped.target = randCornerNear(b.bx, b.bz);
+    ped.group.position.set(b.bx * CELL + rand(-21, 21), 0.3, b.bz * CELL + rand(-21, 21));
+    ped.group.scale.setScalar(ped.size); peds.push(ped);
+  }
+  function spawnBallaAt(x, z) {
+    var bl = makePed(true);
+    bl.group.scale.setScalar(bl.size);
+    var c = cornersOf(Math.round(x / CELL) * CELL, Math.round(z / CELL) * CELL);
+    bl.target = pick(c);
+    bl.group.position.set(x, 0.3, z);
+    bl.home = [x, z];
+    peds.push(bl); return bl;
+  }
+  var ballaBlocks = [[0, 0], [1, 0], [0, -1], [1, -1], [2, 0], [0, 1], [1, 1], [-1, 1]];
+  for (var bb = 0; bb < 8; bb++) {
+    var blk = ballaBlocks[bb];
+    var pt = randCornerNear(blk[0], blk[1]);
+    spawnBallaAt(pt[0] + rand(-3, 3), pt[1] + rand(-3, 3));
+  }
+  var ballasHostile = false;
+
+  function killPed(p, byCar) {
+    if (!p.alive) return;
+    p.alive = false; p.deadT = 0;
+    p.group.rotation.set(-Math.PI / 2 * 0.92, p.group.rotation.y, 0);
+    p.group.position.y = 0.55;
+    spawnPuff(p.group.position.clone().add(new THREE.Vector3(0, 0.6, 0)), 0xb01818, 6);
+    SFX.oof();
+    if (byCar) { crime(1); addMoney(15); toast("СБИТ! +$15"); }
+  }
+  function updatePeds(dt) {
+    dtSafe = dt;
+    for (var i = 0; i < peds.length; i++) {
+      var p = peds[i];
+      if (!p.alive) {
+        p.deadT += dt;
+        if (p.deadT > (p.balla ? 9 : 16)) {
+          p.alive = true; p.group.rotation.set(0, 0, 0); p.group.position.y = 0.3; p.flee = 0;
+          if (p.balla) {
+            var blk = pick(ballaBlocks), pt = randCornerNear(blk[0], blk[1]);
+            p.group.position.set(pt[0] + rand(-4, 4), 0.3, pt[1] + rand(-4, 4)); p.target = randCornerNear(blk[0], blk[1]);
+          } else {
+            var b = { bx: Math.floor(rand(-3, 3)), bz: Math.floor(rand(-3, 3)) };
+            p.group.position.set(b.bx * CELL + rand(-20, 20), 0.3, b.bz * CELL + rand(-20, 20)); p.target = randCornerNear(b.bx, b.bz);
+          }
+        }
+        continue;
+      }
+      // BALLAS
+      if (p.balla) {
+        var pdx = player.pos.x - p.group.position.x, pdz = player.pos.z - p.group.position.z;
+        var pd = Math.hypot(pdx, pdz);
+        var hostile = ballasHostile && !player.wasted;
+        if (hostile && pd < 34) {
+          p.group.rotation.y = Math.atan2(pdx, pdz);
+          p.shootT -= dt;
+          if (pd > 16) {
+            p.group.position.x += pdx / pd * p.speed * dt; p.group.position.z += pdz / pd * p.speed * dt;
+            p.phase += dt * p.speed * 3.4; p.legL.rotation.x = Math.sin(p.phase) * 0.65; p.legR.rotation.x = -Math.sin(p.phase) * 0.65;
+          } else { p.legL.rotation.x = 0; p.legR.rotation.x = 0; }
+          p.armR.rotation.x = 1.45;
+          if (p.shootT <= 0 && pd < 26) {
+            p.shootT = rand(1.2, 1.9);
+            var from = p.group.position.clone().add(new THREE.Vector3(0, 2.3, 0));
+            var hit = Math.random() < clamp(0.62 - pd / 70, 0.14, 0.55);
+            var to = hit ? player.pos.clone().add(new THREE.Vector3(rand(-0.3, 0.3), 1.5, rand(-0.3, 0.3))) : player.pos.clone().add(new THREE.Vector3(rand(-2.5, 2.5), rand(0.6, 3), rand(-2.5, 2.5)));
+            spawnTracer(from, to, 0xff7a5a); spawnPuff(from, 0xffd070, 2);
+            noiseBurst(0.07, 0.3, 2400);
+            if (hit) damagePlayer(rand(4, 8));
+          }
+        } else if (p.flee > 0) {
+          p.flee -= dt;
+          var fx2 = p.group.position.x - player.pos.x, fz2 = p.group.position.z - player.pos.z, fd = Math.hypot(fx2, fz2) || 1;
+          var nx = p.group.position.x + fx2 / fd * 4.6 * dt, nz = p.group.position.z + fz2 / fd * 4.6 * dt;
+          if (!circleHitsBoxes(nx, nz, 0.5)) { p.group.position.x = nx; p.group.position.z = nz; }
+          p.group.rotation.y = Math.atan2(fx2, fz2);
+          p.phase += dt * 11; p.legL.rotation.x = Math.sin(p.phase) * 0.9; p.legR.rotation.x = -Math.sin(p.phase) * 0.9;
+        } else {
+          // патрулирует свой квартал
+          var dx = p.target[0] - p.group.position.x, dz = p.target[1] - p.group.position.z, dd = Math.hypot(dx, dz);
+          if (dd < 1.5) p.target = randCornerNear(Math.floor(rand(0, 3)), Math.floor(rand(-1, 2)));
+          else { p.group.position.x += dx / dd * p.speed * 0.7 * dt; p.group.position.z += dz / dd * p.speed * 0.7 * dt; p.group.rotation.y = Math.atan2(dx, dz); p.phase += dt * p.speed * 2.4; p.legL.rotation.x = Math.sin(p.phase) * 0.5; p.legR.rotation.x = -Math.sin(p.phase) * 0.5; }
+          p.armR.rotation.x = 0;
+        }
+        clampWorld(p.group.position);
+        continue;
+      }
+      // обычные пешеходы
+      if (p.flee > 0) {
+        p.flee -= dt;
+        var ax = p.group.position.x - p.fleeFromX, az = p.group.position.z - p.fleeFromZ, ad = Math.hypot(ax, az) || 1;
+        var nxp = p.group.position.x + ax / ad * 5.2 * dt, nzp = p.group.position.z + az / ad * 5.2 * dt;
+        if (!circleHitsBoxes(nxp, nzp, 0.5)) { p.group.position.x = nxp; p.group.position.z = nzp; }
+        p.group.rotation.y = Math.atan2(ax, az);
+        p.phase += dt * 12; p.legL.rotation.x = Math.sin(p.phase) * 0.95; p.legR.rotation.x = -Math.sin(p.phase) * 0.95; p.armL.rotation.x = 1.6; p.armR.rotation.x = 1.6;
+        continue;
+      }
+      placePedOnRing(p);
+      clampWorld(p.group.position);
+    }
+  }
+  function scarePeds(x, z, radius) {
+    for (var i = 0; i < peds.length; i++) {
+      var p = peds[i]; if (!p.alive) continue;
+      if (dist2D(p.group.position.x, p.group.position.z, x, z) < radius) {
+        if (p.balla) { p.flee = 2.5; p.fleeFromX = x; p.fleeFromZ = z; if (ballasHostile) continue; }
+        else { p.flee = rand(3, 5.5); p.fleeFromX = x; p.fleeFromZ = z; }
+      }
+    }
+  }
+
+  // ================= COPS =================
+  var copCars = [], copSpawnT = 0;
+  function spawnCop() {
+    var line = pick(roadLines);
+    var horiz = Math.random() < 0.5;
+    var off = pick([-1, 1]) * rand(55, 90);
+    var c = makeCar("police", 0x101216);
+    c.ai = "cop"; c.hp = 170; c.hitT = 0;
+    if (horiz) placeCar(c, clamp(player.pos.x + off, -220, 215), line, 0);
+    else placeCar(c, line, clamp(player.pos.z + off, -220, 215), 0);
+    c.heading = Math.atan2(player.pos.x - c.group.position.x, player.pos.z - c.group.position.z);
+    c.group.rotation.y = c.heading;
+    copCars.push(c); cars.push(c);
+  }
+  function removeCar(c) {
+    var i = cars.indexOf(c); if (i !== -1) cars.splice(i, 1);
+    i = copCars.indexOf(c); if (i !== -1) copCars.splice(i, 1);
+    i = trafficCars.indexOf(c); if (i !== -1) trafficCars.splice(i, 1);
+    if (player.inCar === c) player.inCar = null;
+    scene.remove(c.group);
+  }
+  function updateCops(dt, time) {
+    // мигалки у всех полицейских тачек
+    var on = Math.floor(time * 7) % 2 === 0;
+    for (var k = 0; k < copCars.length; k++) {
+      var cc = copCars[k];
+      if (cc.lights) { cc.lights.red.color.setHex(on ? 0xff2020 : 0x3a0808); cc.lights.blue.color.setHex(on ? 0x0a1440 : 0x2060ff); }
+    }
+    if (player.wanted <= 0) {
+      // копы уезжают
+      for (var r = copCars.length - 1; r >= 0; r--) {
+        var rc = copCars[r];
+        if (rc === player.inCar) { rc.ai = "parked"; copCars.splice(r, 1); rc.isPlayer = false; continue; }
+        if (rc.despawnT === undefined) rc.despawnT = 0;
+        rc.despawnT += dt;
+        var rf = carFwd(rc); rc.group.position.x += rf.x * 14 * dt; rc.group.position.z += rf.z * 14 * dt;
+        if (rc.despawnT > 5 || Math.abs(rc.group.position.x) > 235 || Math.abs(rc.group.position.z) > 235) { removeCar(rc); }
+      }
+      if (sirenGain) sirenGain.gain.value = Math.max(0, sirenGain.gain.value - dt * 0.2);
+      return;
+    }
+    copSpawnT -= dt;
+    if (copCars.length < Math.min(4, player.wanted) && copSpawnT <= 0) { spawnCop(); copSpawnT = 2.2; }
+    if (sirenGain) {
+      sirenGain.gain.value = Math.min(0.06, sirenGain.gain.value + dt * 0.1);
+      sirenOsc.frequency.value = Math.floor(time * 2.2) % 2 === 0 ? 640 : 860;
+    }
+    for (var i = 0; i < copCars.length; i++) {
+      var c = copCars[i];
+      if (c.isPlayer || c.exploded) continue;
+      var dx = player.pos.x - c.group.position.x, dz = player.pos.z - c.group.position.z, d = Math.hypot(dx, dz) || 1;
+      var want = Math.atan2(dx, dz);
+      var diff = ((want - c.heading + Math.PI) % (Math.PI * 2)) - Math.PI;
+      if (diff < -Math.PI) diff += Math.PI * 2;
+      c.heading += clamp(diff, -2.8 * dt, 2.8 * dt);
+      var targetSpeed = Math.abs(diff) > 1.0 ? 9 : 23;
+      c.speed += clamp(targetSpeed - c.speed, -22 * dt, 14 * dt);
+      var f = carFwd(c);
+      var nx = c.group.position.x + f.x * c.speed * dt, nz = c.group.position.z + f.z * c.speed * dt;
+      if (!circleHitsBoxes(nx, nz, 1.9)) { c.group.position.x = nx; c.group.position.z = nz; }
+      else { c.heading += 1.2 * dt; c.speed *= 0.7; }
+      clampWorld(c.group.position);
+      c.group.rotation.y = c.heading;
+      if (c.hitT > 0) c.hitT -= dt;
+      if (d < 8.5) {
+        if (player.inCar) {
+          player.hp -= 9 * dt; dmgFlash = Math.min(1, dmgFlash + dt * 0.8);
+          if (player.hp <= 0) wastedStart();
+          player.inCar.hp -= 6 * dt; if (player.inCar.hp <= 0) explodeCar(player.inCar);
+          cameraShake = Math.max(cameraShake, 0.15);
+        } else if (d < 3.2 && c.hitT <= 0 && !player.wasted) { c.hitT = 0.7; damagePlayer(11); cameraShake = 0.35; }
+      }
+      if ((c.hp < 50 || c.exploded) && !c.exploded && Math.random() < 0.3) spawnPuff(c.group.position.clone().add(new THREE.Vector3(0, 1.4, 0)), 0x333333, 1);
+    }
+  }
+
+  // ================= PICKUPS =================
+  var pickups = [];
+  function addPickup(kind, x, z, amount) {
+    var geo, mat, y = 1.1;
+    if (kind === "cash") { geo = new THREE.BoxGeometry(0.7, 0.5, 0.45); mat = new THREE.MeshLambertMaterial({ color: 0x2ecc71, emissive: 0x0b5a2a }); }
+    else if (kind === "health") { geo = new THREE.BoxGeometry(0.7, 0.7, 0.35); mat = new THREE.MeshLambertMaterial({ color: 0xe74c3c, emissive: 0x5a0e0a }); }
+    else { geo = new THREE.OctahedronGeometry(0.55, 0); mat = new THREE.MeshLambertMaterial({ color: 0x3fa9f5, emissive: 0x0b3a66 }); }
+    var m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); scene.add(m);
+    pickups.push({ mesh: m, kind: kind, amount: amount || 50, x: x, z: z, respawn: 0, taken: false });
+  }
+  var pickSpots = [[-100, -30], [-36, 40], [30, 30], [100, -100], [160, 36], [-160, -100], [30, -160], [100, 100], [164, 160], [-100, 100]];
+  for (var pi5 = 0; pi5 < pickSpots.length; pi5++) addPickup(pi5 % 3 === 2 ? "health" : "cash", pickSpots[pi5][0] + rand(-3, 3), pickSpots[pi5][1] + rand(-3, 3), pick([40, 60, 80, 120]));
+  for (var ci5 = 0; ci5 < 4; ci5++) { var cb = pick(ballaBlocks); addPickup("armor", cb[0] * CELL + 16, cb[1] * CELL + 16, 50); }
+  function updatePickups(dt, time) {
+    for (var i = 0; i < pickups.length; i++) {
+      var p = pickups[i];
+      if (p.taken) {
+        p.respawn -= dt;
+        if (p.respawn <= 0) { p.taken = false; p.mesh.visible = true; }
+        continue;
+      }
+      p.mesh.rotation.y += dt * 2.2; p.mesh.position.y = 1.1 + Math.sin(time * 3 + i) * 0.18;
+      if (player.wasted) continue;
+      if (dist2D(player.pos.x, player.pos.z, p.x, p.z) < 2.4) {
+        if (p.kind === "cash") { p.taken = true; p.mesh.visible = false; p.respawn = 30; addMoney(p.amount); SFX.cash(); toast("+$" + p.amount); }
+        else if (p.kind === "health") { if (player.hp >= 100) continue; p.taken = true; p.mesh.visible = false; p.respawn = 25; player.hp = Math.min(100, player.hp + 40); SFX.cash(); toast("+40 HP"); }
+        else { p.taken = true; p.mesh.visible = false; p.respawn = 45; player.armor = 50; SFX.cash(); toast("+50 БРОНЯ"); }
+        updateHud();
+      }
+    }
+  }
+
+  // ================= MISSIONS =================
+  var missions = [
+    { title: "Миссия 1 · Первое дело", reward: 200, marker: [96, -32], text: function () { return "Угони любую машину и доедь до жёлтой метки на перекрёстке в Даунтауне."; } },
+    { title: "Миссия 2 · Чистка", reward: 500, marker: null, text: function () { return "Ballas наехали на Grove. Замочи <span class='prog'>" + Math.min(5, missionKills) + " / 5</span> членов банды (фиолетовые на радаре)."; } },
+    { title: "Миссия 3 · Доставка", reward: 800, marker: [-160, 96], text: function () { var t = "Угони машину и пригони её в гараж в Идлвуде. Кузов должен быть цел больше чем на 30%."; if (player.inCar) t += " <span class='prog'>Кузов: " + Math.max(0, Math.round(player.inCar.hp)) + "%</span>"; return t; } },
+    { title: "Свободный режим", reward: 0, marker: null, text: function () { return "Все миссии пройдены! Гуляй по Лос-Сантосу: угоняй тачки, стреляй, копи деньги и собирай звёзды."; } }
+  ];
+  var missionIdx = 0, missionActive = false, missionKills = 0, missionCooldown = 2.0, missionMarker = null;
+  var markerPivot = new THREE.Group(); scene.add(markerPivot);
+  (function buildMarker() {
+    var ringMat = new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: 0.85, side: THREE.DoubleSide });
+    var ring = new THREE.Mesh(new THREE.RingGeometry(4.5, 5.4, 32), ringMat); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.4; markerPivot.add(ring);
+    var beamMat = new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: 0.2, depthWrite: false });
+    var beam = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 2.4, 26, 14, 1, true), beamMat); beam.position.y = 13.4; markerPivot.add(beam);
+    var arrow = new THREE.Mesh(new THREE.ConeGeometry(1.5, 2.6, 4), new THREE.MeshBasicMaterial({ color: 0xffe27a })); arrow.rotation.x = Math.PI; arrow.position.y = 9; arrow.name = "arrow"; markerPivot.add(arrow);
+  })();
+  markerPivot.visible = false;
+  function setMarker(x, z) { if (x === null) { markerPivot.visible = false; missionMarker = null; } else { markerPivot.position.set(x, 0, z); markerPivot.visible = true; missionMarker = [x, z]; } }
+  function refreshMissionHud() {
+    var m = missions[missionIdx];
+    var el = $("mission");
+    el.querySelector("h3").textContent = m.title;
+    el.querySelector("p").innerHTML = m.text();
+  }
+  function startMission(i) {
+    missionIdx = i; missionKills = 0; missionActive = i < 3;
+    setMarker(missions[i].marker ? missions[i].marker[0] : null, missions[i].marker ? missions[i].marker[1] : null);
+    ballasHostile = (i === 1);
+    refreshMissionHud();
+    if (i === 1) toast("BALLAS ОБЪЯВИЛИ ВОЙНУ");
+  }
+  function passMission() {
+    var m = missions[missionIdx];
+    missionActive = false;
+    addMoney(m.reward); SFX.pass();
+    showBig("pass", "MISSION PASSED!", "+$" + m.reward, 2.6);
+    setMarker(null); ballasHostile = false; player.wanted = 0; updateHud();
+    missionIdx++; missionCooldown = 2.8;
+    if (missionIdx >= 3) { setTimeout(function () { toast("GTA: SAN ANDREAS ПРОЙДЕНА!"); }, 2800); }
+    refreshMissionHud();
+  }
+  function failMission(reason) {
+    if (!missionActive) return;
+    missionActive = false; missionKills = 0; SFX.fail();
+    showBig("fail", "MISSION FAILED", reason, 2.2);
+    setMarker(null); missionCooldown = 2.6;
+    refreshMissionHud();
+  }
+  function updateMissions(dt) {
+    if (missionCooldown > 0) {
+      missionCooldown -= dt;
+      if (missionCooldown <= 0) startMission(missionIdx);
+      return;
+    }
+    if (!missionActive) return;
+    var m = missions[missionIdx];
+    if (missionIdx === 0) {
+      if (missionMarker) refreshMissionHudThrottled();
+      if (player.inCar && dist2D(player.pos.x, player.pos.z, m.marker[0], m.marker[1]) < 8) passMission();
+    } else if (missionIdx === 1) {
+      refreshMissionHudThrottled();
+      if (missionKills >= 5) passMission();
+    } else if (missionIdx === 2) {
+      refreshMissionHudThrottled();
+      if (player.inCar && player.inCar.hp <= 25) { failMission("Тачка слишком разбита"); return; }
+      if (player.inCar && dist2D(player.pos.x, player.pos.z, m.marker[0], m.marker[1]) < 8) {
+        if (player.inCar.hp > 30) passMission(); else failMission("Кузов разбит меньше 30%");
+      }
+    }
+  }
+  var hudThrottle = 0;
+  function refreshMissionHudThrottled() { hudThrottle -= 0.016; if (hudThrottle <= 0) { refreshMissionHud(); hudThrottle = 0.25; } }
+
+  // ================= COMBAT =================
+  var ray = new THREE.Raycaster();
+  var tmpDir = new THREE.Vector3(), tmpMuz = new THREE.Vector3(), tmpAim = new THREE.Vector3(), tmpDir2 = new THREE.Vector3();
+  var dmgFlash = 0, cameraShake = 0, bigTimer = 0, toastTimer = 0, areaTimer = 0, curArea = "";
+  var wallMeshes = [];
+  (function collectWalls() {
+    for (var i = 0; i < world.children.length; i++) {
+      var ch = world.children[i];
+      if (ch.isMesh && ch.geometry && ch.geometry.type === "BoxGeometry" && ch.material && ch.material.map) wallMeshes.push(ch);
+    }
+  })();
+
+  function findOwner(obj, key) {
+    var o = obj;
+    while (o) { if (o.userData && o.userData[key]) return o.userData[key]; o = o.parent; }
+    return null;
+  }
+  function startReload() {
+    var w = player.weapon;
+    if (player.reloadT > 0 || ammo[w] >= WPN[w].mag) return;
+    player.reloadT = RELOAD_TIME[w]; SFX.reload();
+    $("ammo").innerHTML = "... <small>перезарядка</small>";
+  }
+  function shoot() {
+    if (player.inCar || player.wasted || player.shootCd > 0 || player.reloadT > 0) return;
+    var w = WPN[player.weapon];
+    if (ammo[player.weapon] <= 0) { SFX.empty(); player.shootCd = 0.25; startReload(); return; }
+    ammo[player.weapon]--; player.shootCd = w.rate;
+    SFX[w.sfx](); cameraShake = Math.max(cameraShake, w.sfx === "shotgun" ? 0.32 : 0.13);
+    playerGroup.updateMatrixWorld(true);
+    gunTip.getWorldPosition(tmpMuz);
+    scarePeds(player.pos.x, player.pos.z, 24);
+    var pedGroups = [], carGroups = [];
+    for (var i = 0; i < peds.length; i++) if (peds[i].alive) pedGroups.push(peds[i].group);
+    for (var c = 0; c < cars.length; c++) carGroups.push(cars[c].group);
+    // 1) куда смотрит прицел: ближайшее попадание луча камеры
+    camera.getWorldDirection(tmpDir);
+    tmpAim.copy(camera.position).addScaledVector(tmpDir, 85);
+    ray.set(camera.position, tmpDir); ray.far = 140;
+    var aimBest = 140, aimHit = false;
+    var ah1 = ray.intersectObjects(pedGroups, true); if (ah1.length && ah1[0].distance < aimBest) { aimBest = ah1[0].distance; tmpAim.copy(ah1[0].point); aimHit = true; }
+    var ah2 = ray.intersectObjects(carGroups, true); if (ah2.length && ah2[0].distance < aimBest) { aimBest = ah2[0].distance; tmpAim.copy(ah2[0].point); aimHit = true; }
+    var ah3 = ray.intersectObjects(wallMeshes, false); if (ah3.length && ah3[0].distance <= aimBest) { aimBest = ah3[0].distance; tmpAim.copy(ah3[0].point); aimHit = true; }
+    if (!aimHit) {
+      // мягкий авто-прицел: если луч камеры прошёл рядом с торсом пешехода — целимся в торс
+      var nearT = 1e9, nearPoint = null;
+      for (var ai = 0; ai < peds.length; ai++) {
+        var ap = peds[ai]; if (!ap.alive) { continue; }
+        var tvx = ap.group.position.x - camera.position.x, tvy = (ap.group.position.y + 1.6 * ap.size) - camera.position.y, tvz = ap.group.position.z - camera.position.z;
+        var tt = tvx * tmpDir.x + tvy * tmpDir.y + tvz * tmpDir.z;
+        if (tt < 2 || tt > 60) continue;
+        var ppx = tvx - tmpDir.x * tt, ppy = tvy - tmpDir.y * tt, ppz = tvz - tmpDir.z * tt;
+        var perp = Math.sqrt(ppx * ppx + ppy * ppy + ppz * ppz);
+        if (perp < 0.85 * ap.size) {
+          var score = tt + perp * 6;
+          if (score < nearT) { nearT = score; nearPoint = new THREE.Vector3(tvx + camera.position.x, tvy + camera.position.y, tvz + camera.position.z); }
+        }
+      }
+      if (nearPoint) tmpAim.copy(nearPoint);
+      else {
+        var gt = tmpDir.y < -0.001 ? (camera.position.y - 0.35) / -tmpDir.y : 85;
+        tmpAim.copy(camera.position).addScaledVector(tmpDir, Math.min(gt, 85));
+      }
+    }
+    for (var pel = 0; pel < w.pellets; pel++) {
+      tmpDir2.copy(tmpAim).sub(tmpMuz).normalize();
+      var sp = w.spread;
+      tmpDir2.x += rand(-sp, sp); tmpDir2.y += rand(-sp, sp); tmpDir2.z += rand(-sp, sp);
+      tmpDir2.normalize();
+      ray.set(tmpMuz, tmpDir2); ray.far = 140;
+      var bestDist = 140, hitType = null, hitObj = null, hitPed = null, hitCar = null;
+      var ph = ray.intersectObjects(pedGroups, true);
+      if (ph.length && ph[0].distance < bestDist) { bestDist = ph[0].distance; hitType = "ped"; hitObj = ph[0]; hitPed = findOwner(ph[0].object, "ped"); }
+      var chh = ray.intersectObjects(carGroups, true);
+      if (chh.length && chh[0].distance < bestDist) { bestDist = chh[0].distance; hitType = "car"; hitObj = chh[0]; hitCar = findOwner(chh[0].object, "car"); }
+      var wh = ray.intersectObjects(wallMeshes, false);
+      if (wh.length && wh[0].distance < bestDist) { bestDist = wh[0].distance; hitType = "wall"; hitObj = wh[0]; }
+      var hitPoint = tmpMuz.clone().addScaledVector(tmpDir2, hitType ? bestDist : 90);
+      if (hitType === "ped" && hitPed) {
+        hitPed.hp -= w.dmg;
+        spawnPuff(hitPoint, 0xb01818, 4);
+        if (hitPed.hp <= 0) {
+          if (hitPed.balla) {
+            killPed(hitPed, false); addMoney(50); crime(1); ballasHostile = true; toast("BALLAS ГОТОВ! +$50");
+            if (missionActive && missionIdx === 1) { missionKills++; refreshMissionHud(); }
+          } else {
+            killPed(hitPed, false); addMoney(25); crime(1); toast("+$25");
+          }
+          scarePeds(hitPed.group.position.x, hitPed.group.position.z, 26);
+        }
+      } else if (hitType === "car" && hitCar) {
+        spawnPuff(hitPoint, 0xffc860, 3);
+        if (!hitCar.exploded) { hitCar.hp -= w.dmg; hitCar.wobble = Math.max(hitCar.wobble, 0.8); if (hitCar.hp <= 0) explodeCar(hitCar); }
+      } else if (hitType === "wall") {
+        spawnPuff(hitPoint, 0xd8d0bd, 3);
+      }
+      spawnTracer(tmpMuz, hitPoint, player.weapon === 1 ? 0xffb347 : (player.weapon === 2 ? 0xffd0a0 : 0xffe27a));
+    }
+    spawnPuff(tmpMuz, 0xffe08a, 2);
+    updateHud();
+    if (ammo[player.weapon] <= 0) startReload();
+  }
+
+  function explodeCar(c) {
+    if (c.exploded) return;
+    c.exploded = true; c.speed = 0;
+    if (c._wasPlayer === undefined) c._wasPlayer = (player.inCar === c);
+    var wasPlayerCar = !!c._wasPlayer;
+    if (player.inCar === c) { exitCar(true); c._wasPlayer = wasPlayerCar; }
+    var pos = c.group.position.clone().add(new THREE.Vector3(0, 1.3, 0));
+    spawnExplosion(pos);
+    cameraShake = Math.max(cameraShake, 0.6);
+    // покрасить кузов в чёрный
+    if (c.group.children[0] && c.group.children[0].material && c.group.children[0].material.color) {
+      c.group.children[0].material = c.group.children[0].material.clone(); c.group.children[0].material.color.setHex(0x1a1a1a);
+    }
+    if (c.lights) { c.lights.red.color.setHex(0x111111); c.lights.blue.color.setHex(0x111111); }
+    var d = dist2D(pos.x, pos.z, player.pos.x, player.pos.z);
+    if (d < 11 && !player.wasted) damagePlayer(clamp(34 - d * 2.6, 4, 34));
+    for (var i = 0; i < peds.length; i++) {
+      var p = peds[i];
+      if (p.alive && dist2D(p.group.position.x, p.group.position.z, pos.x, pos.z) < 8) killPed(p, false);
+    }
+    for (var j = 0; j < cars.length; j++) {
+      var o = cars[j];
+      if (o !== c && !o.exploded && o.group.position.distanceTo(c.group.position) < 8) {
+        o.hp -= 80;
+        if (o.hp <= 0) setTimeout(function (target) { return function () { if (!target.exploded) explodeCar(target); }; }(o), rand(120, 320));
+      }
+    }
+    crime(1);
+    if (!wasPlayerCar) { addMoney(60); toast("BOOM! +$60"); }
+    if (missionActive && missionIdx === 2) {
+      if (wasPlayerCar) failMission("Тачка взорвалась");
+      else if (missions[2].marker && dist2D(c.group.position.x, c.group.position.z, missions[2].marker[0], missions[2].marker[1]) < 12) failMission("Тачка взорвалась у гаража");
+    }
+    if (copCars.indexOf(c) !== -1) { crime(1); }
+  }
+
+  function addMoney(n) { player.money += n; updateHud(); }
+  function crime(amount) {
+    if (player.wasted) return;
+    player.wanted = Math.min(5, player.wanted + amount);
+    player.wantedTimer = 24; updateHud();
+  }
+  function damagePlayer(d) {
+    if (player.wasted || d <= 0) return;
+    if (player.armor > 0) { var ab = Math.min(player.armor, d * 0.7); player.armor -= ab; d -= ab; }
+    player.hp -= d; dmgFlash = Math.min(1, dmgFlash + 0.45); cameraShake = Math.max(cameraShake, 0.2);
+    if (d > 2) SFX.hit();
+    player.lastHitT = 0;
+    if (player.hp <= 0) { player.hp = 0; wastedStart(); }
+    updateHud();
+  }
+  function wastedStart() {
+    if (player.wasted) return;
+    if (player.inCar) exitCar(true);
+    player.wasted = 2.8; player.hp = 0;
+    var loss = Math.min(player.money, 100); player.money -= loss;
+    player.wanted = 0; player.armor = 0;
+    ballasHostile = false;
+    if (missionActive) { missionActive = false; missionKills = 0; setMarker(null); missionCooldown = 4.2; }
+    showBig("wasted", "WASTED", loss > 0 ? "Ты потерял $" + loss : "Grove Street снова встретит тебя", 2.8);
+    updateHud();
+  }
+  function respawnPlayer() {
+    player.wasted = 0; player.hp = 100; player.vy = 0;
+    player.pos.set(SPAWN.x, 0.3, SPAWN.z);
+    playerGroup.position.set(SPAWN.x, 0, SPAWN.z);
+    playerGroup.rotation.y = SPAWN.yaw;
+    camYaw = SPAWN.yaw + Math.PI; camPitch = 0.28;
+    ammo = [12, 30, 6]; player.weapon = 0; player.reloadT = 0;
+    var i; for (i = copCars.length - 1; i >= 0; i--) if (!copCars[i].isPlayer) removeCar(copCars[i]);
+    for (i = 0; i < peds.length; i++) { if (peds[i].balla && peds[i].alive) { var blk = pick(ballaBlocks), pt = randCornerNear(blk[0], blk[1]); peds[i].group.position.set(pt[0] + rand(-4, 4), 0.3, pt[1] + rand(-4, 4)); peds[i].flee = 0; } }
+    updateHud();
+  }
+
+  // ================= UI HELPERS =================
+  function toast(text) { var t = $("toast"); t.textContent = text; t.style.opacity = "1"; toastTimer = 1.7; }
+  function showBig(kind, title, sub, dur) {
+    var el = $("bigmsg"); el.className = kind; el.querySelector("h1").textContent = title; el.querySelector("p").textContent = sub; el.style.opacity = "1"; bigTimer = dur || 2.2;
+  }
+  function updateHud() {
+    $("money").textContent = "$" + String(Math.max(0, Math.floor(player.money))).padStart(8, "0");
+    var s = "";
+    for (var i = 0; i < 5; i++) s += i < player.wanted ? "<span class='" + (i === 0 ? "flash" : "") + "'>★</span>" : "<span class='off'>★</span>";
+    $("stars").innerHTML = s;
+    $("hpBar").style.width = clamp(player.hp, 0, 100) + "%";
+    $("hpBar").style.background = player.hp < 30 ? "linear-gradient(90deg,#e03a2f,#ff7a6a)" : "linear-gradient(90deg,#3ddc6a,#8effa0)";
+    $("hpNum").textContent = Math.ceil(player.hp) + (player.armor > 0 ? " +" + Math.ceil(player.armor) + "🛡" : "");
+    $("weapon").querySelector("b").textContent = WPN[player.weapon].name;
+    if (player.reloadT <= 0) $("ammo").innerHTML = ammo[player.weapon] + " <small>/ " + WPN[player.weapon].mag + "</small>";
+  }
+
+  // ================= INPUT =================
+  var keys = {}, locked = false, started = false, mouseDown = false;
+  var camYaw = SPAWN.yaw + Math.PI, camPitch = 0.28;
+  $("start").addEventListener("click", function () {
+    if (typeof MM_isMenuVisible === "function" && MM_isMenuVisible()) return;
+    if (started) return;
+    started = true; initAudio(); if (AC && AC.state === "suspended") AC.resume();
+    $("start").style.display = "none";
+    renderer.domElement.requestPointerLock && renderer.domElement.requestPointerLock();
+    setTimeout(function () { $("hint").style.opacity = "0"; }, 11000);
+    startMission(0); missionCooldown = 0;
+  });
+  document.addEventListener("keydown", function (e) {
+    keys[e.code] = true;
+    if (!started) return;
+    if (e.code === "Digit1" && player.weapon !== 0) { player.weapon = 0; player.reloadT = 0; updateHud(); }
+    if (e.code === "Digit2" && player.weapon !== 1) { player.weapon = 1; player.reloadT = 0; updateHud(); }
+    if (e.code === "Digit3" && player.weapon !== 2) { player.weapon = 2; player.reloadT = 0; updateHud(); }
+    if (e.code === "KeyR") startReload();
+    if (e.code === "KeyF" && !player.wasted) { if (player.inCar) exitCar(false); else enterNearestCar(); }
+    if (["KeyW", "KeyA", "KeyS", "KeyD", "Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].indexOf(e.code) !== -1) e.preventDefault();
+  });
+  document.addEventListener("keyup", function (e) { keys[e.code] = false; });
+  window.addEventListener("blur", function () { keys = {}; mouseDown = false; });
+  renderer.domElement.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+  renderer.domElement.addEventListener("mousedown", function (e) {
+    if (!started) return;
+    if (!locked) { renderer.domElement.requestPointerLock && renderer.domElement.requestPointerLock(); return; }
+    if (e.button === 0) { mouseDown = true; shoot(); }
+  });
+  document.addEventListener("mouseup", function (e) { if (e.button === 0) mouseDown = false; });
+  document.addEventListener("mousemove", function (e) {
+    if (!locked || player.inCar) return;
+    camYaw -= e.movementX * 0.0024;
+    camPitch = clamp(camPitch + e.movementY * 0.002, -0.22, 0.9);
+  });
+  document.addEventListener("pointerlockchange", function () {
+    locked = document.pointerLockElement === renderer.domElement;
+    $("cross").style.display = (locked && !player.inCar) ? "block" : "none";
+  });
+  window.addEventListener("resize", function () {
+    camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+
+  // ================= VEHICLES: ENTER / EXIT =================
+  function enterNearestCar() {
+    var best = null, bestD = 6.2;
+    for (var i = 0; i < cars.length; i++) {
+      var c = cars[i];
+      if (c.exploded) continue;
+      var d = dist2D(c.group.position.x, c.group.position.z, player.pos.x, player.pos.z);
+      if (d < bestD) { bestD = d; best = c; }
+    }
+    if (!best) return;
+    if (best.prevAi === "cop") crime(2); if (best.prevAi === "cop") toast("УГОН ПОЛИЦЕЙСКОЙ ТАЧКИ!");
+    best.prevAi = best.ai; best.ai = "player"; best.isPlayer = true; best.wobble = 0;
+    player.inCar = best; best.speed *= 0.3;
+    playerGroup.visible = false;
+    $("speedo").style.display = "block"; $("cross").style.display = "none";
+    camYaw = best.heading + Math.PI;
+    if (best.prevAi === "traffic") crime(1);
+    if (keys.KeyF) keys.KeyF = false;
+    refreshMissionHud();
+  }
+  function exitCar(forced) {
+    var c = player.inCar; if (!c) return;
+    c.isPlayer = false; c.speed = 0;
+    var wasCop = copCars.indexOf(c) !== -1;
+    c.ai = wasCop ? "cop" : "parked";
+    if (c.hp <= 0) c.isPlayer = false;
+    player.inCar = null; c._wasPlayer = false;
+    var sx = Math.cos(c.heading) * 2.5, sz = -Math.sin(c.heading) * 2.5;
+    var px = c.group.position.x + sx, pz = c.group.position.z + sz;
+    if (circleHitsBoxes(px, pz, 0.8)) { px = c.group.position.x - sx; pz = c.group.position.z - sz; }
+    player.pos.set(px, 0.3, pz); player.vy = 0; clampWorld(player.pos);
+    playerGroup.visible = true; playerGroup.position.set(player.pos.x, 0, player.pos.z);
+    $("speedo").style.display = "none";
+    $("cross").style.display = locked ? "block" : "none";
+    if (forced && c.exploded) toast("ТАЧКА ВЗОРВАЛАСЬ!");
+    refreshMissionHud();
+  }
+
+  // ================= PLAYER UPDATE =================
+  var fwdV = new THREE.Vector3(), rightV = new THREE.Vector3(), camTarget = new THREE.Vector3(SPAWN.x, 2.5, SPAWN.z);
+  function updatePlayer(dt) {
+    if (player.wasted) return;
+    var f = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
+    var s = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
+    var running = (keys.ShiftLeft || keys.ShiftRight) && f > 0;
+    var speed = running ? 8.6 : 4.7;
+    fwdV.set(-Math.sin(camYaw), 0, -Math.cos(camYaw));
+    rightV.set(Math.cos(camYaw), 0, -Math.sin(camYaw));
+    var mx = fwdV.x * f + rightV.x * s, mz = fwdV.z * f + rightV.z * s;
+    var len = Math.hypot(mx, mz);
+    player.moving = len > 0.01;
+    if (len > 0.01) {
+      mx /= len; mz /= len;
+      var nx = player.pos.x + mx * speed * dt, nz = player.pos.z + mz * speed * dt;
+      if (!circleHitsBoxes(nx, player.pos.z, 0.75)) player.pos.x = nx;
+      if (!circleHitsBoxes(player.pos.x, nz, 0.75)) player.pos.z = nz;
+      clampWorld(player.pos);
+      playerGroup.rotation.y = lerpAngle(playerGroup.rotation.y, Math.atan2(mx, mz), Math.min(1, dt * 12));
+      player.walkPhase += dt * (running ? 13.5 : 9.5);
+    }
+    if (keys.Space && player.onGround) { player.vy = 7.6; player.onGround = false; }
+    player.vy -= 23 * dt;
+    player.pos.y += player.vy * dt;
+    if (player.pos.y <= 0.3) { player.pos.y = 0.3; player.vy = 0; player.onGround = true; }
+    playerGroup.position.set(player.pos.x, player.pos.y - 0.3, player.pos.z);
+    var u = playerGroup.userData;
+    var sw = player.moving && player.onGround ? Math.sin(player.walkPhase) * (running ? 0.95 : 0.62) : 0;
+    u.legL.rotation.x = sw; u.legR.rotation.x = -sw;
+    var aiming = mouseDown || player.shootCd > 0.1;
+    u.armL.rotation.x = aiming ? 1.4 : -sw * 0.8;
+    u.armR.rotation.x = aiming ? 1.45 : sw * 0.8;
+    if (!player.onGround) { u.legL.rotation.x = -0.55; u.legR.rotation.x = 0.45; u.armL.rotation.x = 1.3; u.armR.rotation.x = aiming ? 1.45 : 1.3; }
+  }
+
+  // ================= DRIVING =================
+  function updateCarPlayer(dt) {
+    var c = player.inCar; if (!c) return;
+    if (c.exploded) { exitCar(true); return; }
+    var accel = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
+    var steer = (keys.KeyA || keys.ArrowLeft ? 1 : 0) - (keys.KeyD || keys.ArrowRight ? 1 : 0);
+    var sports = c.type === "sports", suv = c.type === "suv", cop = c.type === "police";
+    var maxF = sports ? 35 : (suv ? 24 : (cop ? 30 : 28)), maxR = -10;
+    var accPower = sports ? 24 : (suv ? 15 : 18);
+    if (accel > 0) c.speed += accPower * dt * (c.speed < 0 ? 2 : 1);
+    else if (accel < 0) c.speed -= (c.speed > 0 ? 28 : 11) * dt;
+    else c.speed *= Math.pow(sports ? 0.25 : 0.35, dt);
+    if (keys.Space) c.speed *= Math.pow(0.06, dt);
+    c.speed = clamp(c.speed, maxR, maxF * (c.hp < 35 ? 0.7 : 1));
+    if (Math.abs(c.speed) > 0.3) {
+      var grip = clamp(Math.abs(c.speed) / 9, 0.28, 1);
+      if (keys.Space) grip *= 1.5;
+      c.steerVis = lerpAngle(c.steerVis, steer * 0.45, Math.min(1, dt * 8));
+      c.heading += steer * 1.95 * dt * grip * Math.sign(c.speed);
+    } else c.steerVis = lerpAngle(c.steerVis, 0, Math.min(1, dt * 8));
+    var fx2 = Math.sin(c.heading), fz2 = Math.cos(c.heading);
+    var nx = c.group.position.x + fx2 * c.speed * dt, nz = c.group.position.z + fz2 * c.speed * dt;
+    var hitB = circleHitsBoxes(nx, nz, 1.75);
+    if (!hitB) { c.group.position.x = nx; c.group.position.z = nz; }
+    else {
+      var impact = Math.abs(c.speed);
+      if (impact > 5) { spawnPuff(c.group.position.clone().add(new THREE.Vector3(0, 1, 0)), 0xdddddd, 6); cameraShake = Math.max(cameraShake, Math.min(0.5, impact * 0.025)); noiseBurst(0.18, Math.min(0.7, impact * 0.03), 500); if (impact > 9) { c.hp -= (impact - 6) * 0.9; } }
+      c.speed = -c.speed * 0.22;
+    }
+    c.group.position.x = clamp(c.group.position.x, -244, BEACH_X - 6);
+    c.group.position.z = clamp(c.group.position.z, -244, 244);
+    c.group.rotation.y = c.heading;
+    c.group.rotation.z = -c.steerVis * 0.2 * clamp(Math.abs(c.speed) / 25, 0, 1);
+    c.group.rotation.x = clamp((accel < 0 ? 0.025 : (accel > 0 ? -0.02 : 0)) * clamp(Math.abs(c.speed) / 20, 0, 1), -0.04, 0.04);
+    if (accel < 0 && c.speed > 8 && Math.random() < 0.5) spawnPuff(c.group.position.clone().add(new THREE.Vector3(-fx2 * 2, 0.3, -fz2 * 2)), 0xcccccc, 1);
+    if (c.hp < 35 && !c.exploded && Math.random() < 0.45) spawnPuff(c.group.position.clone().add(new THREE.Vector3(fx2 * 1.9, 1.3, fz2 * 1.9)), 0x3a3a3a, 1);
+    if (c.hp <= 0) { explodeCar(c); return; }
+    // таран пешеходов
+    for (var i = 0; i < peds.length; i++) {
+      var p = peds[i]; if (!p.alive) continue;
+      if (Math.abs(p.group.position.x - c.group.position.x) < 2.0 && Math.abs(p.group.position.z - c.group.position.z) < 2.7 && Math.abs(c.speed) > 3) {
+        killPed(p, true);
+        if (p.balla && missionActive && missionIdx === 1) { missionKills++; refreshMissionHud(); }
+      }
+    }
+    // трафик
+    for (var t = 0; t < trafficCars.length; t++) {
+      var o = trafficCars[t];
+      if (o.isPlayer || o.exploded) continue;
+      var ddx = o.group.position.x - c.group.position.x, ddz = o.group.position.z - c.group.position.z;
+      if (ddx * ddx + ddz * ddz < 4.5 * 4.5) {
+        var rel = Math.abs(c.speed - o.speed);
+        if (rel > 4) { spawnPuff(o.group.position.clone().add(new THREE.Vector3(0, 1.2, 0)), 0xffd27a, 6); noiseBurst(0.15, 0.5, 900); o.hp -= rel * 1.2; c.hp -= rel * 0.5; crime(1); cameraShake = Math.max(cameraShake, 0.2); if (o.hp <= 0) explodeCar(o); }
+        o.wobble = 2; o.speed = Math.min(o.speed, 3);
+        c.speed *= 0.55;
+        var push = 2.2 / (Math.hypot(ddx, ddz) || 1);
+        o.group.position.x += ddx * push; o.group.position.z += ddz * push;
+      }
+    }
+    // копы-тачки
+    for (var cc = 0; cc < copCars.length; cc++) {
+      var copc = copCars[cc];
+      if (copc === c || copc.exploded) continue;
+      if (copc.group.position.distanceTo(c.group.position) < 4.6) {
+        if (Math.abs(c.speed) > 8) { spawnPuff(copc.group.position.clone().add(new THREE.Vector3(0, 1.2, 0)), 0xffd27a, 6); c.hp -= 5; copc.hp -= 8; crime(1); cameraShake = Math.max(cameraShake, 0.25); }
+        c.speed *= 0.6; copc.speed *= 0.5;
+      }
+    }
+    $("speedo").innerHTML = "<b>" + Math.round(Math.abs(c.speed) * 3.6) + "</b> км/ч · " + (c.type === "sports" ? "Infernus" : c.type === "police" ? "Police" : c.type === "suv" ? "SUV" : c.type === "taxi" ? "Taxi" : "Sedan") + " · HP " + Math.max(0, Math.round(c.hp)) + "% · <b>F</b> выйти";
+    player.pos.copy(c.group.position);
+    camYaw = lerpAngle(camYaw, c.heading + Math.PI, Math.min(1, dt * 2.3));
+    // звук двигателя
+    if (engineGain && AC) {
+      var sp = Math.abs(c.speed);
+      engineOsc.frequency.value = 46 + sp * 5.2 + (accel > 0 ? 8 : 0);
+      engineGain.gain.value = 0.035 + sp * 0.0022;
+    }
+  }
+
+  // ================= CAMERA =================
+  function updateCamera(dt) {
+    var target, lookX, lookY, lookZ, lookAhead;
+    if (player.inCar) {
+      var cp = player.inCar.group.position;
+      target = tmpMuz.set(cp.x, 2.3, cp.z);
+      lookAhead = 6;
+    } else {
+      target = tmpMuz.set(player.pos.x, player.pos.y + 2.3, player.pos.z);
+      lookAhead = 7.5;
+    }
+    lookX = target.x - Math.sin(camYaw) * lookAhead;
+    lookZ = target.z - Math.cos(camYaw) * lookAhead;
+    lookY = target.y + (player.inCar ? 0.3 : 0.55);
+    var dist = player.inCar ? 12.8 : 7.2, height = player.inCar ? 3.3 : 2.4;
+    var offX = Math.sin(camYaw) * Math.cos(camPitch) * dist, offZ = Math.cos(camYaw) * Math.cos(camPitch) * dist;
+    var offY = height + Math.sin(camPitch) * dist;
+    var k = 1 - Math.pow(player.inCar ? 0.0004 : 0.0008, dt);
+    camera.position.x += (target.x + offX - camera.position.x) * k;
+    camera.position.y += (target.y + offY - camera.position.y) * k;
+    camera.position.z += (target.z + offZ - camera.position.z) * k;
+    if (camera.position.y < 1.2) camera.position.y = 1.2;
+    camTarget.x += (lookX - camTarget.x) * k; camTarget.y += (lookY - camTarget.y) * k; camTarget.z += (lookZ - camTarget.z) * k;
+    if (cameraShake > 0.001) {
+      camera.position.x += rand(-1, 1) * cameraShake; camera.position.y += rand(-1, 1) * cameraShake; camera.position.z += rand(-1, 1) * cameraShake;
+      cameraShake *= Math.pow(0.02, dt);
+    }
+    camera.lookAt(camTarget);
+    sun.position.set(player.pos.x + 90, 140, player.pos.z + 70);
+    sun.target.position.set(player.pos.x, 0, player.pos.z); sun.target.updateMatrixWorld();
+  }
+
+  // ================= RADAR =================
+  var radar = $("radar"), rctx = radar.getContext("2d");
+  function drawRadar() {
+    var W = 164, R = 82, sc = 0.34;
+    var px = player.pos.x, pz = player.pos.z;
+    var heading = player.inCar ? player.inCar.heading : (playerGroup.rotation.y + Math.PI);
+    rctx.clearRect(0, 0, W, W);
+    rctx.save();
+    rctx.beginPath(); rctx.arc(R, R, R, 0, Math.PI * 2); rctx.clip();
+    rctx.fillStyle = "#2b2f34"; rctx.fillRect(0, 0, W, W);
+    rctx.save();
+    rctx.translate(R, R); rctx.rotate(camYaw);
+    for (var i = 0; i < mapRects.length; i++) {
+      var m = mapRects[i];
+      var rdx = m.x - px, rdz = m.z - pz;
+      if (Math.abs(rdx) > 320 || Math.abs(rdz) > 320) continue;
+      rctx.fillStyle = m.kind === 2 ? "#3f7a3a" : m.kind === 1 ? "#c8c1b0" : m.kind === 4 ? "#2f97c9" : "#7f8079";
+      rctx.fillRect((rdx - m.w / 2) * sc, (rdz - m.d / 2) * sc, m.w * sc, m.d * sc);
+    }
+    // маркер миссии
+    if (missionMarker) {
+      var mx = (missionMarker[0] - px) * sc, mz = (missionMarker[1] - pz) * sc;
+      var ml = Math.hypot(mx, mz), lim = R - 9;
+      if (ml > lim) { mx = mx / ml * lim; mz = mz / ml * lim; }
+      rctx.save(); rctx.translate(mx, mz);
+      rctx.fillStyle = "#ffd23f"; rctx.strokeStyle = "#000"; rctx.lineWidth = 1.5;
+      rctx.beginPath(); rctx.moveTo(0, -6); rctx.lineTo(6, 0); rctx.lineTo(0, 6); rctx.lineTo(-6, 0); rctx.closePath(); rctx.fill(); rctx.stroke();
+      rctx.restore();
+    }
+    // машины
+    for (var c = 0; c < cars.length; c++) {
+      var car = cars[c], cp = car.group.position;
+      var cdx = (cp.x - px) * sc, cdz = (cp.z - pz) * sc;
+      if (Math.hypot(cdx, cdz) > R + 4) continue;
+      if (car === player.inCar) continue;
+      rctx.fillStyle = car.exploded ? "#555" : (car.ai === "cop" ? (Math.floor(performance.now() / 140) % 2 ? "#ff3b30" : "#3b82ff") : car.ai === "traffic" ? "#6fd0ff" : "#b9c2cc");
+      rctx.fillRect(dxOf(cdx) , dzOf(cdz), 3.5, 3.5);
+    }
+    // пешеходы
+    for (var p = 0; p < peds.length; p++) {
+      var pd = peds[p]; if (!pd.alive) continue;
+      var pdx = (pd.group.position.x - px) * sc, pdz = (pd.group.position.z - pz) * sc;
+      if (Math.hypot(pdx, pdz) > R + 2) continue;
+      if (pd.balla) { rctx.fillStyle = "#d35bff"; rctx.fillRect(pdx - 2, pdz - 2, 4, 4); }
+      else { rctx.fillStyle = "rgba(255,255,255,.85)"; rctx.fillRect(pdx - 1, pdz - 1, 2, 2); }
+    }
+    // пикапы
+    for (var pk = 0; pk < pickups.length; pk++) {
+      var pu = pickups[pk]; if (pu.taken) continue;
+      var ux = (pu.x - px) * sc, uz = (pu.z - pz) * sc;
+      if (Math.hypot(ux, uz) > R + 2) continue;
+      rctx.fillStyle = pu.kind === "cash" ? "#48e07a" : "#ff6b5e"; rctx.fillRect(ux - 1.5, uz - 1.5, 3, 3);
+    }
+    rctx.restore();
+    // стрелка игрока
+    rctx.save(); rctx.translate(R, R); rctx.rotate(Math.atan2(Math.sin(heading - camYaw), -Math.cos(heading - camYaw)));
+    rctx.fillStyle = "#fff"; rctx.strokeStyle = "#000"; rctx.lineWidth = 1.5;
+    rctx.beginPath(); rctx.moveTo(0, -8); rctx.lineTo(5.5, 6.5); rctx.lineTo(0, 3.5); rctx.lineTo(-5.5, 6.5); rctx.closePath(); rctx.fill(); rctx.stroke();
+    rctx.restore();
+    // север
+    var nx2 = Math.sin(camYaw), nz2 = -Math.cos(camYaw);
+    rctx.fillStyle = "#fff"; rctx.font = "bold 11px Segoe UI"; rctx.textAlign = "center"; rctx.textBaseline = "middle";
+    rctx.fillText("N", R + nx2 * (R - 11), R + nz2 * (R - 11));
+    rctx.restore();
+    rctx.strokeStyle = "rgba(0,0,0,.7)"; rctx.lineWidth = 3; rctx.beginPath(); rctx.arc(R, R, R - 1.5, 0, Math.PI * 2); rctx.stroke();
+  }
+  function dxOf(v) { return v - 1.75; }
+  function dzOf(v) { return v - 1.75; }
+
+  // ================= MAIN LOOP =================
+  var clock = new THREE.Clock(), elapsed = 0, hudT = 0, areaT = 0;
+  function tick() {
+    requestAnimationFrame(tick);
+    var dt = Math.min(clock.getDelta(), 0.05);
+    elapsed += dt;
+    if (typeof MM_tick === "function") MM_tick(dt);
+    if (typeof VC_tick === "function") VC_tick(dt);
+    if (started) {
+      if (player.wasted > 0) {
+        player.wasted -= dt;
+        if (player.wasted <= 0) { respawnPlayer(); $("bigmsg").style.opacity = "0"; }
+      } else {
+        if (player.inCar) updateCarPlayer(dt); else updatePlayer(dt);
+      }
+      updateTraffic(dt);
+      updatePeds(dt);
+      updateCops(dt, elapsed);
+      updatePickups(dt, elapsed);
+      updateMissions(dt);
+      if (player.shootCd > 0) player.shootCd -= dt;
+      if (player.reloadT > 0) {
+        player.reloadT -= dt;
+        if (player.reloadT <= 0) { ammo[player.weapon] = WPN[player.weapon].mag; updateHud(); }
+      }
+      if (mouseDown && locked && !player.inCar && !player.wasted) shoot();
+      if (!player.inCar && engineGain) engineGain.gain.value = Math.max(0, engineGain.gain.value - dt * 0.3);
+      if (!player.inCar && sirenGain && player.wanted <= 0) sirenGain.gain.value = Math.max(0, sirenGain.gain.value - dt * 0.2);
+      if (player.wanted > 0 && !player.wasted) {
+        player.wantedTimer -= dt;
+        if (player.wantedTimer <= 0) { player.wanted--; player.wantedTimer = player.wanted > 0 ? 18 : 0; updateHud(); }
+      }
+      if (player.hp > 0 && player.hp < 100 && !player.wasted) { player.hp = Math.min(100, player.hp + dt * 1.4); }
+      if (bigTimer > 0) { bigTimer -= dt; if (bigTimer <= 0) $("bigmsg").style.opacity = "0"; }
+      if (toastTimer > 0) { toastTimer -= dt; if (toastTimer <= 0) $("toast").style.opacity = "0"; }
+      // маркер: вращение и парение стрелки
+      if (markerPivot.visible) {
+        var arrow = markerPivot.getObjectByName("arrow");
+        if (arrow) { arrow.position.y = 9 + Math.sin(elapsed * 3) * 0.8; arrow.rotation.y += dt * 2; }
+      }
+      // смена района
+      areaT -= dt;
+      if (areaT <= 0) {
+        areaT = 0.6;
+        var a = districtAt(player.pos.x, player.pos.z);
+        if (a !== curArea) { curArea = a; var ae = $("area"); ae.textContent = a; ae.style.opacity = "1"; areaTimer = 2.6; }
+      }
+      if (areaTimer > 0) { areaTimer -= dt; if (areaTimer <= 0) $("area").style.opacity = "0"; }
+      hudT -= dt;
+      if (hudT <= 0) { hudT = 0.25; updateHud(); }
+      if (dmgFlash > 0) { dmgFlash = Math.max(0, dmgFlash - dt * 1.8); }
+      $("damage").style.opacity = dmgFlash.toFixed(2);
+      updateFx(dt);
+    }
+    updateCamera(dt);
+    if (started) drawRadar();
+    renderer.render(scene, camera);
+  }
+  curArea = "";
+  window.__gta = { player: player, cars: cars, peds: peds, pickups: pickups, enterNearestCar: function () { enterNearestCar(); }, exitCar: function () { exitCar(false); }, setMouse: function (v) { mouseDown = !!v; }, shoot: function () { player.shootCd = 0; shoot(); }, explodeCar: explodeCar, passMission: passMission, startMission: startMission, crime: crime, state: function () { return { missionIdx: missionIdx, missionActive: missionActive, missionKills: missionKills, cooldown: missionCooldown, ballasHostile: ballasHostile }; } };
+  // ===== MAIN MENU =====
+  var mmNick = "";
+  var mmMode = "menu"; // menu | mp | lobby | solo | mpgame
+  var mmPaused = false;
+  var mmWs = null;
+  var mmMyId = "p" + Math.random().toString(36).slice(2, 8);
+  var mmRoom = null; // {code,name,visibility,players,owner}
+  var mmRemotes = {}; // id -> {group, nick, tx,ty,tz,tyaw, speaking}
+  var mmSyncT = 0, mmPingT = 0, mmRoomListTimer = null, mmHealthTimer = null;
+  var mmReconnectT = null, mmIntentionalClose = false, mmWsReady = false;
+  var mmChatOpen = false, mmTabOpen = false, mmHintT = null;
+  var mmVis = "public";
+  var mmServerBase = null; // e.g. http://host:3000
+  var mmWsUrl = null;
+  var mmLite = false;
+  var mmAutoRoom = null;
+  function mmStorageGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function mmStorageSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function mmParseQS() {
+    try {
+      var q = new URLSearchParams(location.search);
+      var srv = q.get("server");
+      var room = q.get("room");
+      var lite = q.get("lite");
+      if (lite === "1") mmLite = true;
+      if (room) { room = String(room).toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8); if (/^[A-Z0-9]{4,8}$/.test(room)) mmAutoRoom = room; }
+      if (srv) {
+        srv = String(srv).trim();
+        if (/^wss?:\/\//i.test(srv)) {
+          mmWsUrl = srv;
+          mmServerBase = srv.replace(/^ws/i, "http");
+          if (mmServerBase.indexOf("http://") === 0 && location.protocol === "https:") mmServerBase = mmServerBase.replace("http://", "https://");
+        } else if (/^https?:\/\//i.test(srv)) {
+          mmServerBase = srv.replace(/\/$/, "");
+          mmWsUrl = mmServerBase.replace(/^http/i, "ws") + "/ws";
+        } else {
+          var proto = location.protocol === "https:" ? "wss://" : "ws://";
+          var httpProto = location.protocol === "https:" ? "https://" : "http://";
+          mmWsUrl = proto + srv.replace(/\/$/, "") + "/ws";
+          mmServerBase = httpProto + srv.replace(/\/$/, "");
+        }
+      } else {
+        var wproto = location.protocol === "https:" ? "wss://" : "ws://";
+        var hproto = location.protocol === "https:" ? "https://" : "http://";
+        mmWsUrl = wproto + location.host + "/ws";
+        mmServerBase = hproto + location.host;
+      }
+    } catch (e) {
+      var wp2 = location.protocol === "https:" ? "wss://" : "ws://";
+      var hp2 = location.protocol === "https:" ? "https://" : "http://";
+      mmWsUrl = wp2 + location.host + "/ws";
+      mmServerBase = hp2 + location.host;
+    }
+  }
+  function mmGetNick() {
+    var n = mmStorageGet("gta_online_nick");
+    if (!n) {
+      n = "Игрок" + Math.floor(1000 + Math.random() * 9000);
+      mmStorageSet("gta_online_nick", n);
+    }
+    n = String(n).trim().slice(0, 16);
+    if (!n) n = "Игрок";
+    mmNick = n;
+    return n;
+  }
+  function mmSaveNick(v) {
+    v = String(v || "").trim().slice(0, 16);
+    if (!v) v = "Игрок" + Math.floor(1000 + Math.random() * 9000);
+    mmNick = v;
+    mmStorageSet("gta_online_nick", v);
+    return v;
+  }
+  function MM_isMenuVisible() {
+    return mmMode === "menu" || mmMode === "mp" || mmMode === "lobby" || mmPaused;
+  }
+  function mmShow(id, on) { var el = $(id); if (el) el.style.display = on ? "flex" : "none"; }
+  function mmShowMenu() {
+    mmMode = "menu"; mmPaused = false;
+    $("start").style.display = "flex";
+    mmShow("mm-mp", false); mmShow("mm-lobby", false); mmShow("mm-pause", false);
+    mmFetchHealth();
+  }
+  function mmShowMP() {
+    mmMode = "mp";
+    $("start").style.display = "none";
+    mmShow("mm-mp", true); mmShow("mm-lobby", false); mmShow("mm-pause", false);
+    var inp = $("mm-room-name");
+    if (inp && !inp.value) inp.value = "Комната " + mmNick;
+    mmConnectWs();
+    mmRequestRoomList();
+    if (mmRoomListTimer) clearInterval(mmRoomListTimer);
+    mmRoomListTimer = setInterval(function () { if (mmMode === "mp") mmRequestRoomList(); }, 3000);
+  }
+  function mmShowLobby() {
+    mmMode = "lobby";
+    $("start").style.display = "none";
+    mmShow("mm-mp", false); mmShow("mm-lobby", true); mmShow("mm-pause", false);
+    if (mmRoomListTimer) { clearInterval(mmRoomListTimer); mmRoomListTimer = null; }
+    mmRenderLobby();
+  }
+  function mmHideAllMenus() {
+    $("start").style.display = "none";
+    mmShow("mm-mp", false); mmShow("mm-lobby", false); mmShow("mm-pause", false);
+  }
+  function mmFetchHealth() {
+    var st = $("mm-status");
+    if (!st) return;
+    var url = mmServerBase + "/health";
+    fetch(url, { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
+      var rooms = (j && typeof j.rooms === "number") ? j.rooms : 0;
+      var voice = (j && typeof j.voice === "number") ? j.voice : 0;
+      st.textContent = "Сервер: онлайн · комнат: " + rooms + " · голос: " + voice;
+    }).catch(function () {
+      st.textContent = "Сервер: недоступен (соло доступно)";
+    });
+  }
+  function mmResetGame() {
+    try { if (player.inCar) exitCar(true); } catch (e) {}
+    try { respawnPlayer(); } catch (e) {}
+    player.money = 350; player.wanted = 0; player.wantedTimer = 0; player.armor = 0; player.wasted = 0;
+    player.weapon = 0; player.reloadT = 0; player.shootCd = 0; player.vy = 0; player.onGround = true;
+    ammo = [12, 30, 6];
+    missionIdx = 0; missionKills = 0; missionActive = false; ballasHostile = false;
+    try { setMarker(null); } catch (e) {}
+    missionCooldown = 0;
+    try { startMission(0); } catch (e) {}
+    camYaw = SPAWN.yaw + Math.PI; camPitch = 0.28;
+    keys = {}; mouseDown = false;
+    playerGroup.visible = true;
+    try { $("speedo").style.display = "none"; } catch (e) {}
+    try { $("cross").style.display = "none"; } catch (e) {}
+    try { $("bigmsg").style.opacity = "0"; $("toast").style.opacity = "0"; $("damage").style.opacity = "0"; } catch (e) {}
+    try { updateHud(); refreshMissionHud(); } catch (e) {}
+    try { var h = $("hint"); if (h) { h.style.opacity = "1"; if (mmHintT) clearTimeout(mmHintT); mmHintT = setTimeout(function () { h.style.opacity = "0"; }, 11000); } } catch (e) {}
+  }
+  function mmBeginGame(mode) {
+    mmMode = mode; mmPaused = false;
+    mmHideAllMenus();
+    mmResetGame();
+    started = true;
+    initAudio(); if (AC && AC.state === "suspended") AC.resume();
+    try { renderer.domElement.requestPointerLock && renderer.domElement.requestPointerLock(); } catch (e) {}
+    if (mode === "mpgame") {
+      mmConnectWs();
+      mmSend({ type: "hello", nick: mmNick, id: mmMyId });
+      if (mmRoom) mmSend({ type: "room_join", code: mmRoom.code });
+    }
+  }
+  function MM_startSolo() {
+    mmSaveNick($("mm-nick") ? $("mm-nick").value : mmNick);
+    mmBeginGame("solo");
+  }
+  function MM_startMPGame() {
+    mmSaveNick($("mm-nick") ? $("mm-nick").value : mmNick);
+    mmBeginGame("mpgame");
+  }
+  function mmClearRemotes() {
+    for (var id in mmRemotes) {
+      var r = mmRemotes[id];
+      try { scene.remove(r.group); } catch (e) {}
+      try {
+        r.group.traverse(function (o) {
+          if (o.geometry) o.geometry.dispose();
+          if (o.material) {
+            if (o.material.map) o.material.map.dispose();
+            o.material.dispose();
+          }
+        });
+      } catch (e) {}
+    }
+    mmRemotes = {};
+  }
+  function mmClearChat() {
+    var f = $("mm-chat-feed"); if (f) f.innerHTML = "";
+    var t = $("mm-tab-list"); if (t) t.innerHTML = "";
+    mmChatOpen = false; mmTabOpen = false;
+    var ci = $("mm-chat-input"); if (ci) { ci.value = ""; ci.style.display = "none"; }
+    var tb = $("mm-tab"); if (tb) tb.style.display = "none";
+  }
+  function MM_exitToMenu() {
+    // voice cleanup first (defined in VOICE CHAT block)
+    try { if (typeof VC_cleanup === "function") VC_cleanup(); } catch (e) {}
+    try { if (mmRoom) mmSend({ type: "room_leave" }); } catch (e) {}
+    mmRoom = null;
+    mmIntentionalClose = true;
+    try { if (mmWs) mmWs.close(); } catch (e) {}
+    mmWs = null; mmWsReady = false;
+    if (mmReconnectT) { clearTimeout(mmReconnectT); mmReconnectT = null; }
+    if (mmRoomListTimer) { clearInterval(mmRoomListTimer); mmRoomListTimer = null; }
+    mmClearRemotes();
+    mmClearChat();
+    try { if (player.inCar) exitCar(true); } catch (e) {}
+    started = false; mmPaused = false; mouseDown = false; keys = {};
+    try { if (document.pointerLockElement) document.exitPointerLock(); } catch (e) {}
+    try { if (engineGain) engineGain.gain.value = 0; if (sirenGain) sirenGain.gain.value = 0; } catch (e) {}
+    mmShowMenu();
+  }
+  function mmOpenPause() {
+    if (!started || mmPaused) return;
+    mmPaused = true;
+    try { if (document.pointerLockElement) document.exitPointerLock(); } catch (e) {}
+    mmShow("mm-pause", true);
+  }
+  function mmClosePause() {
+    mmPaused = false;
+    mmShow("mm-pause", false);
+    if (started) { try { renderer.domElement.requestPointerLock && renderer.domElement.requestPointerLock(); } catch (e) {} }
+  }
+  function mmSend(obj) {
+    if (!mmWs || mmWs.readyState !== 1) return false;
+    try { mmWs.send(JSON.stringify(obj)); return true; } catch (e) { return false; }
+  }
+  function mmRequestRoomList() { mmSend({ type: "room_list" }); }
+  function mmConnectWs() {
+    if (mmWs && (mmWs.readyState === 0 || mmWs.readyState === 1)) return;
+    mmIntentionalClose = false;
+    try {
+      mmWs = new WebSocket(mmWsUrl);
+    } catch (e) {
+      var s = $("mm-mp-status"); if (s) s.textContent = "Нет соединения с сервером";
+      return;
+    }
+    mmWs.onopen = function () {
+      mmWsReady = true;
+      mmSend({ type: "hello", nick: mmNick, id: mmMyId });
+      if (mmMode === "mp") mmRequestRoomList();
+      var s2 = $("mm-mp-status"); if (s2) s2.textContent = "Подключено";
+      if (mmAutoRoom && mmMode === "mp") {
+        var code = mmAutoRoom; mmAutoRoom = null;
+        mmJoinRoom(code);
+      }
+    };
+    mmWs.onmessage = function (ev) {
+      var m = null;
+      try { m = JSON.parse(ev.data); } catch (e) { return; }
+      if (!m || !m.type) return;
+      if (m.type === "rooms") { mmRenderRooms(m.list || []); return; }
+      if (m.type === "room_ok") {
+        mmRoom = { code: m.code, name: m.name, visibility: m.visibility, players: m.players || [], owner: m.owner };
+        if (m.myId) mmMyId = m.myId;
+        mmShowLobby();
+        try { if (typeof VC_onRoomPlayers === "function") VC_onRoomPlayers(mmRoom.players); } catch (e) {}
+        return;
+      }
+      if (m.type === "room_err") {
+        var txt = String(m.text || "Ошибка");
+        if (mmMode === "mp") {
+          var e1 = $("mm-create-err"), e2 = $("mm-join-err");
+          if (txt.indexOf("Комната не найдена") !== -1 || txt.indexOf("заполнена") !== -1 || txt.indexOf("Неверный код") !== -1) { if (e2) e2.textContent = txt; }
+          else { if (e1) e1.textContent = txt; }
+          // ?room= fallback: if room not found, create public with that code
+          if (mmAutoRoom && txt.indexOf("не найдена") !== -1) {
+            var c2 = mmAutoRoom; mmAutoRoom = null;
+            mmSend({ type: "room_create", name: "Комната " + mmNick, visibility: "public", code: c2 });
+          }
+        } else if (mmMode === "lobby") {
+          var lm = $("mm-lobby-msg"); if (lm) lm.textContent = txt;
+        }
+        try { if (typeof VC_onServerError === "function") VC_onServerError(txt); } catch (e) {}
+        return;
+      }
+      if (m.type === "room_update") {
+        if (mmRoom && m.code === mmRoom.code) {
+          mmRoom.players = m.players || mmRoom.players;
+          if (mmMode === "lobby") mmRenderLobby();
+          try { if (typeof VC_onRoomPlayers === "function") VC_onRoomPlayers(mmRoom.players); } catch (e) {}
+        }
+        return;
+      }
+      if (m.type === "rtc") { try { if (typeof VC_onRtc === "function") VC_onRtc(m); } catch (e) {} return; }
+      if (m.type === "voice") {
+        try { if (typeof VC_onVoice === "function") VC_onVoice(m); } catch (e) {}
+        if (mmRoom && mmRoom.players) {
+          for (var i = 0; i < mmRoom.players.length; i++) if (mmRoom.players[i].id === m.id) mmRoom.players[i].voice = !!m.on;
+          if (mmMode === "lobby") mmRenderLobby();
+        }
+        return;
+      }
+      if (m.type === "hello") { mmAddRemote(m.id, m.nick); return; }
+      if (m.type === "s") { mmUpdateRemote(m); return; }
+      if (m.type === "bye") { mmRemoveRemote(m.id); return; }
+      if (m.type === "chat") { mmAddChat(m.nick, m.text); return; }
+      if (m.type === "ping") { mmSend({ type: "pong", t: m.t }); return; }
+      if (m.type === "pong") { return; }
+    };
+    mmWs.onclose = function () {
+      mmWsReady = false; mmWs = null;
+      try { if (typeof VC_cleanup === "function") VC_cleanup(); } catch (e) {}
+      if (mmIntentionalClose) return;
+      if (mmMode === "mp" || mmMode === "lobby" || mmMode === "mpgame") {
+        var s3 = $("mm-mp-status"); if (s3) s3.textContent = "Отключено, переподключение...";
+        if (mmReconnectT) clearTimeout(mmReconnectT);
+        mmReconnectT = setTimeout(function () {
+          if (mmIntentionalClose) return;
+          if (mmMode === "mp" || mmMode === "lobby" || mmMode === "mpgame") {
+            mmConnectWs();
+            if (mmRoom && (mmMode === "lobby" || mmMode === "mpgame")) mmSend({ type: "room_join", code: mmRoom.code });
+          }
+        }, 2000);
+      }
+    };
+    mmWs.onerror = function () { try { mmWs.close(); } catch (e) {} };
+  }
+  function mmRenderRooms(list) {
+    var box = $("mm-rooms-list");
+    if (!box) return;
+    if (!list || list.length === 0) {
+      box.innerHTML = '<div style="color:rgba(255,255,255,.6);font-size:14px">Пока нет публичных комнат — создай свою</div>';
+      return;
+    }
+    box.innerHTML = "";
+    for (var i = 0; i < list.length; i++) {
+      (function (r) {
+        var div = document.createElement("div");
+        div.className = "mm-room";
+        var rn = document.createElement("span"); rn.className = "rn"; rn.textContent = r.name || "Комната";
+        var rc = document.createElement("span"); rc.className = "rc"; rc.textContent = r.code || "";
+        var rp = document.createElement("span"); rp.className = "rp"; rp.textContent = (r.players || 0) + "/" + (r.max || 64);
+        var b = document.createElement("button"); b.className = "mm-btn"; b.textContent = "Войти";
+        b.addEventListener("click", function () { mmJoinRoom(r.code); });
+        div.appendChild(rn); div.appendChild(rc); div.appendChild(rp); div.appendChild(b);
+        box.appendChild(div);
+      })(list[i]);
+    }
+  }
+  function mmCreateRoom() {
+    var name = $("mm-room-name") ? $("mm-room-name").value.trim() : "";
+    if (!name) name = "Комната " + mmNick;
+    name = name.slice(0, 24);
+    var err = $("mm-create-err"); if (err) err.textContent = "";
+    mmConnectWs();
+    if (!mmSend({ type: "room_create", name: name, visibility: mmVis })) {
+      if (err) err.textContent = "Нет соединения с сервером";
+    }
+  }
+  function mmJoinRoom(code) {
+    code = String(code || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
+    if (!/^[A-Z0-9]{4,8}$/.test(code)) {
+      var e = $("mm-join-err"); if (e) e.textContent = "Неверный код";
+      return;
+    }
+    var err = $("mm-join-err"); if (err) err.textContent = "";
+    mmConnectWs();
+    if (!mmSend({ type: "room_join", code: code })) {
+      if (err) err.textContent = "Нет соединения с сервером";
+    }
+  }
+  function mmLeaveRoom() {
+    try { if (typeof VC_cleanup === "function") VC_cleanup(); } catch (e) {}
+    try { mmSend({ type: "room_leave" }); } catch (e) {}
+    mmRoom = null;
+    mmClearRemotes();
+    mmClearChat();
+    mmShowMP();
+  }
+  function mmRenderLobby() {
+    if (!mmRoom) return;
+    var nm = $("mm-lobby-name"); if (nm) nm.textContent = mmRoom.name || "Комната";
+    var tp = $("mm-lobby-type"); if (tp) tp.textContent = mmRoom.visibility === "private" ? "ПРИВАТНАЯ" : "ПУБЛИЧНАЯ";
+    var cd = $("mm-lobby-code"); if (cd) cd.textContent = mmRoom.code || "-----";
+    var box = $("mm-lobby-players");
+    if (box) {
+      box.innerHTML = "";
+      var players = mmRoom.players || [];
+      for (var i = 0; i < players.length; i++) {
+        var p = players[i];
+        var div = document.createElement("div");
+        div.className = "mm-player";
+        div.setAttribute("data-pid", p.id || "");
+        var pn = document.createElement("span"); pn.className = "pn"; pn.textContent = p.nick || "Игрок";
+        if (p.id === mmMyId) pn.textContent += " (вы)";
+        var pm = document.createElement("span"); pm.className = "pm"; pm.textContent = p.voice ? "🎤" : "🔇";
+        div.appendChild(pn); div.appendChild(pm);
+        if (i >= 12) { var pl = document.createElement("span"); pl.className = "pl"; pl.textContent = "лимит голоса"; div.appendChild(pl); }
+        box.appendChild(div);
+      }
+      if (players.length === 0) box.innerHTML = '<div style="color:rgba(255,255,255,.6)">Пока пусто</div>';
+    }
+    mmRenderTab();
+  }
+  function mmRenderTab() {
+    var box = $("mm-tab-list");
+    if (!box) return;
+    box.innerHTML = "";
+    var list = [];
+    if (mmRoom && mmRoom.players) list = mmRoom.players.slice();
+    else {
+      list.push({ id: mmMyId, nick: mmNick, voice: false });
+      for (var id in mmRemotes) list.push({ id: id, nick: mmRemotes[id].nick, voice: false });
+    }
+    for (var i = 0; i < list.length; i++) {
+      var p = list[i];
+      var div = document.createElement("div");
+      div.className = "mm-player";
+      div.setAttribute("data-pid", p.id || "");
+      var pn = document.createElement("span"); pn.className = "pn"; pn.textContent = p.nick || "Игрок";
+      var pm = document.createElement("span"); pm.className = "pm"; pm.textContent = p.voice ? "🎤" : "🔇";
+      div.appendChild(pn); div.appendChild(pm);
+      box.appendChild(div);
+    }
+  }
+  function mmMakeNameSprite(nick) {
+    var c = document.createElement("canvas"); c.width = 256; c.height = 64;
+    var g = c.getContext("2d");
+    g.fillStyle = "rgba(0,0,0,.55)"; g.fillRect(0, 8, 256, 48);
+    g.font = "bold 28px Segoe UI, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+    g.fillStyle = "#fff"; g.strokeStyle = "#000"; g.lineWidth = 4;
+    var t = String(nick || "Игрок").slice(0, 16);
+    g.strokeText(t, 128, 32); g.fillText(t, 128, 32);
+    var tex = new THREE.CanvasTexture(c);
+    var mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+    var sp = new THREE.Sprite(mat);
+    sp.scale.set(3.2, 0.8, 1); sp.position.y = 3.3;
+    return sp;
+  }
+  function mmAddRemote(id, nick) {
+    if (!id || id === mmMyId) return;
+    if (mmRemotes[id]) { mmRemotes[id].nick = nick || mmRemotes[id].nick; return; }
+    var g = new THREE.Group();
+    var shirt = new THREE.MeshLambertMaterial({ color: 0x3a7bd5 });
+    var pants = new THREE.MeshLambertMaterial({ color: 0x222b3a });
+    var skin = new THREE.MeshLambertMaterial({ color: 0xf1c27d });
+    var torso = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.05, 0.52), shirt); torso.position.y = 1.65; torso.castShadow = true; g.add(torso);
+    var head = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.54, 0.54), skin); head.position.y = 2.48; head.castShadow = true; g.add(head);
+    var legL = new THREE.Mesh(new THREE.BoxGeometry(0.38, 1.12, 0.42), pants); legL.position.set(-0.23, 0.56, 0); g.add(legL);
+    var legR = new THREE.Mesh(new THREE.BoxGeometry(0.38, 1.12, 0.42), pants); legR.position.set(0.23, 0.56, 0); g.add(legR);
+    var tag = mmMakeNameSprite(nick || "Игрок"); g.add(tag);
+    g.position.set(SPAWN.x + 4, 0, SPAWN.z + 4);
+    scene.add(g);
+    mmRemotes[id] = { group: g, nick: nick || "Игрок", tx: g.position.x, ty: 0, tz: g.position.z, tyaw: 0, speaking: false };
+  }
+  function mmUpdateRemote(m) {
+    if (!m.id || m.id === mmMyId) return;
+    var r = mmRemotes[m.id];
+    if (!r) { mmAddRemote(m.id, m.nick); r = mmRemotes[m.id]; if (!r) return; }
+    if (typeof m.x === "number") r.tx = m.x;
+    if (typeof m.y === "number") r.ty = m.y;
+    if (typeof m.z === "number") r.tz = m.z;
+    if (typeof m.yaw === "number") r.tyaw = m.yaw;
+    if (m.nick) r.nick = m.nick;
+  }
+  function mmRemoveRemote(id) {
+    var r = mmRemotes[id];
+    if (!r) return;
+    try { scene.remove(r.group); } catch (e) {}
+    try {
+      r.group.traverse(function (o) {
+        if (o.geometry) o.geometry.dispose();
+        if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); }
+      });
+    } catch (e) {}
+    delete mmRemotes[id];
+  }
+  function mmAddChat(nick, text) {
+    var f = $("mm-chat-feed");
+    if (!f) return;
+    var div = document.createElement("div");
+    var b = document.createElement("b"); b.textContent = String(nick || "?") + ": ";
+    var s = document.createElement("span"); s.textContent = String(text || "").slice(0, 120);
+    div.appendChild(b); div.appendChild(s);
+    f.appendChild(div);
+    while (f.children.length > 8) f.removeChild(f.firstChild);
+    setTimeout(function () { try { if (div.parentNode === f) f.removeChild(div); } catch (e) {} }, 12000);
+  }
+  function mmOpenChat() {
+    if (mmChatOpen) return;
+    mmChatOpen = true;
+    var ci = $("mm-chat-input");
+    if (ci) { ci.style.display = "block"; ci.value = ""; }
+    try { if (document.pointerLockElement) document.exitPointerLock(); } catch (e) {}
+    setTimeout(function () { try { ci.focus(); } catch (e) {} }, 30);
+  }
+  function mmCloseChat(refocus) {
+    mmChatOpen = false;
+    var ci = $("mm-chat-input");
+    if (ci) { ci.style.display = "none"; ci.value = ""; }
+    if (refocus && started && !mmPaused) { try { renderer.domElement.requestPointerLock && renderer.domElement.requestPointerLock(); } catch (e) {} }
+  }
+  function mmSendChat() {
+    var ci = $("mm-chat-input");
+    if (!ci) return;
+    var t = ci.value.trim();
+    if (t) {
+      if (mmSend({ type: "chat", text: t.slice(0, 120) })) mmAddChat(mmNick, t);
+      else mmAddChat(mmNick, t);
+    }
+    mmCloseChat(true);
+  }
+  function mmIsTypingTarget(e) {
+    var a = document.activeElement;
+    if (!a) return false;
+    var tag = (a.tagName || "").toUpperCase();
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return true;
+    if (a.id === "mm-nick" || a.id === "mm-room-name" || a.id === "mm-join-code" || a.id === "mm-chat-input") return true;
+    return false;
+  }
+  function MM_tick(dt) {
+    // remote interpolation
+    for (var id in mmRemotes) {
+      var r = mmRemotes[id];
+      var k = Math.min(1, dt * 10);
+      r.group.position.x += (r.tx - r.group.position.x) * k;
+      r.group.position.y += (r.ty - r.group.position.y) * k;
+      r.group.position.z += (r.tz - r.group.position.z) * k;
+      var d = ((r.tyaw - r.group.rotation.y + Math.PI) % (Math.PI * 2)) - Math.PI;
+      if (d < -Math.PI) d += Math.PI * 2;
+      r.group.rotation.y += d * k;
+    }
+    if (!started || mmPaused) return;
+    if (mmMode !== "mpgame") return;
+    mmSyncT -= dt;
+    if (mmSyncT <= 0) {
+      mmSyncT = 0.1;
+      var carX = null, carZ = null, carYaw = null;
+      if (player.inCar) { carX = player.inCar.group.position.x; carZ = player.inCar.group.position.z; carYaw = player.inCar.heading; }
+      mmSend({ type: "s", id: mmMyId, nick: mmNick, x: player.pos.x, y: player.pos.y, z: player.pos.z, yaw: playerGroup.rotation.y, inCar: !!player.inCar, carX: carX, carZ: carZ, carYaw: carYaw, hp: player.hp });
+    }
+    mmPingT -= dt;
+    if (mmPingT <= 0) { mmPingT = 5; mmSend({ type: "ping", t: Date.now() }); }
+  }
+  function mmInit() {
+    mmParseQS();
+    if (mmLite) {
+      try { renderer.setPixelRatio(1); renderer.shadowMap.enabled = false; sun.castShadow = false; } catch (e) {}
+    }
+    mmGetNick();
+    var nickEl = $("mm-nick");
+    if (nickEl) {
+      nickEl.value = mmNick;
+      nickEl.addEventListener("change", function () { mmSaveNick(nickEl.value); nickEl.value = mmNick; });
+      nickEl.addEventListener("keydown", function (e) { if (e.code === "Enter") { mmSaveNick(nickEl.value); nickEl.value = mmNick; nickEl.blur(); } });
+    }
+    var soloBtn = $("mm-solo");
+    if (soloBtn) soloBtn.addEventListener("click", function (e) { e.stopPropagation(); MM_startSolo(); });
+    var mpBtn = $("mm-mp-btn");
+    if (mpBtn) mpBtn.addEventListener("click", function (e) { e.stopPropagation(); mmSaveNick(nickEl ? nickEl.value : mmNick); mmShowMP(); });
+    var backBtn = $("mm-mp-back");
+    if (backBtn) backBtn.addEventListener("click", function () { if (mmRoomListTimer) { clearInterval(mmRoomListTimer); mmRoomListTimer = null; } mmShowMenu(); });
+    var vp = $("mm-vis-public"), vq = $("mm-vis-private");
+    function setVis(v) { mmVis = v; if (vp) vp.className = v === "public" ? "on" : ""; if (vq) vq.className = v === "private" ? "on" : ""; }
+    if (vp) vp.addEventListener("click", function () { setVis("public"); });
+    if (vq) vq.addEventListener("click", function () { setVis("private"); });
+    var cr = $("mm-create");
+    if (cr) cr.addEventListener("click", function () { mmCreateRoom(); });
+    var jn = $("mm-join");
+    if (jn) jn.addEventListener("click", function () { mmJoinRoom($("mm-join-code") ? $("mm-join-code").value : ""); });
+    var jc = $("mm-join-code");
+    if (jc) {
+      jc.addEventListener("input", function () { jc.value = jc.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8); });
+      jc.addEventListener("keydown", function (e) { if (e.code === "Enter") mmJoinRoom(jc.value); });
+    }
+    var rn = $("mm-room-name");
+    if (rn) rn.addEventListener("keydown", function (e) { if (e.code === "Enter") mmCreateRoom(); });
+    var cp = $("mm-copy");
+    if (cp) cp.addEventListener("click", function () {
+      if (!mmRoom) return;
+      var code = mmRoom.code;
+      function done() { var m = $("mm-lobby-msg"); if (m) m.textContent = "Код скопирован: " + code; }
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(done, done);
+      else { try { var ta = document.createElement("textarea"); ta.value = code; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); document.body.removeChild(ta); } catch (e) {} done(); }
+    });
+    var iv = $("mm-invite");
+    if (iv) iv.addEventListener("click", function () {
+      if (!mmRoom) return;
+      var link = location.protocol + "//" + location.host + "/?room=" + mmRoom.code;
+      function done() { var m = $("mm-lobby-msg"); if (m) m.textContent = "Ссылка скопирована"; }
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(link).then(done, done);
+      else { try { var ta = document.createElement("textarea"); ta.value = link; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); document.body.removeChild(ta); } catch (e) {} done(); }
+    });
+    var sg = $("mm-start-game");
+    if (sg) sg.addEventListener("click", function () { MM_startMPGame(); });
+    var lv = $("mm-leave");
+    if (lv) lv.addEventListener("click", function () { mmLeaveRoom(); });
+    var rs = $("mm-resume");
+    if (rs) rs.addEventListener("click", function () { mmClosePause(); });
+    var ex = $("mm-exit");
+    if (ex) ex.addEventListener("click", function () {
+      if (mmMode === "mpgame") { if (!confirm("Выйти из комнаты?")) return; }
+      mmShow("mm-pause", false); mmPaused = false;
+      MM_exitToMenu();
+    });
+    // chat input
+    var ci = $("mm-chat-input");
+    if (ci) {
+      ci.addEventListener("keydown", function (e) {
+        e.stopPropagation();
+        if (e.code === "Enter") mmSendChat();
+        if (e.code === "Escape") { mmCloseChat(true); }
+      });
+    }
+    // Esc / T / Tab
+    document.addEventListener("keydown", function (e) {
+      if (mmIsTypingTarget(e)) return;
+      if (e.code === "KeyT" && started && !mmPaused && (mmMode === "mpgame" || mmMode === "solo")) {
+        if (mmMode === "mpgame") mmOpenChat();
+        return;
+      }
+      if (e.code === "Tab") {
+        if (started && !mmPaused) { e.preventDefault(); mmTabOpen = true; mmRenderTab(); var tb = $("mm-tab"); if (tb) tb.style.display = "block"; }
+        return;
+      }
+      if (e.code === "Escape") {
+        if (mmChatOpen) { mmCloseChat(true); return; }
+        if (started && !mmPaused) { mmOpenPause(); return; }
+        if (mmPaused) { mmClosePause(); return; }
+      }
+    });
+    document.addEventListener("keyup", function (e) {
+      if (e.code === "Tab") { mmTabOpen = false; var tb2 = $("mm-tab"); if (tb2) tb2.style.display = "none"; }
+    });
+    // health poll while in menu
+    mmFetchHealth();
+    if (mmHealthTimer) clearInterval(mmHealthTimer);
+    mmHealthTimer = setInterval(function () { if (mmMode === "menu") mmFetchHealth(); }, 10000);
+    // ?room= auto
+    if (mmAutoRoom) {
+      mmShowMP();
+    } else {
+      mmShowMenu();
+    }
+  }
+
+  // ===== VOICE CHAT =====
+  var vcEnabled = false;
+  var vcStream = null;
+  var vcPeers = {}; // id -> {pc, audio, analyser, speaking, lastLevel}
+  var vcConfirmed = false;
+  var vcSupported = true;
+  var vcUnsupportedText = "";
+  var vcServerUnsupported = false;
+  var vcRoomPlayers = [];
+  var vcLimitNotified = false;
+  var vcAC = null;
+  var vcPendingToggle = false;
+  function vcStorageGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function vcStorageSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function vcCheckSupport() {
+    var hasGUM = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+    var secure = window.isSecureContext !== false;
+    if (!hasGUM || !secure) {
+      vcSupported = false;
+      vcUnsupportedText = "Голосовой чат работает только по HTTPS или на localhost";
+      return false;
+    }
+    vcSupported = true;
+    return true;
+  }
+  function vcUpdateIndicator() {
+    var el = $("vc-indicator");
+    var mm = $("mm-mic");
+    var txt, cls;
+    if (!vcSupported) { txt = "🔇 V — голос: ВЫКЛ"; cls = ""; }
+    else if (vcEnabled) { txt = "🎤 V — голос: ВКЛ"; cls = "on"; }
+    else { txt = "🔇 V — голос: ВЫКЛ"; cls = ""; }
+    // limit mark
+    if (vcEnabled && vcRoomPlayers.length > 12) {
+      var idx = -1;
+      for (var i = 0; i < vcRoomPlayers.length; i++) if (vcRoomPlayers[i].id === mmMyId) idx = i;
+      if (idx >= 12) { txt = "🔇 V — голос: ВЫКЛ (лимит 12)"; cls = "limit"; }
+    }
+    if (el) { el.textContent = txt; el.className = cls; el.id = "vc-indicator"; }
+    if (mm) mm.textContent = txt;
+  }
+  function vcToast(msg) {
+    try { toast(msg); } catch (e) {}
+    var el = $("vc-indicator");
+    if (el) { var old = el.textContent; el.textContent = msg; setTimeout(function () { vcUpdateIndicator(); }, 2500); }
+  }
+  function vcShowModal() {
+    var m = $("vc-modal"); if (m) m.style.display = "flex";
+  }
+  function vcHideModal() {
+    var m = $("vc-modal"); if (m) m.style.display = "none";
+  }
+  function vcGetAudioContext() {
+    if (vcAC) return vcAC;
+    try {
+      if (AC) { vcAC = AC; return vcAC; }
+    } catch (e) {}
+    try {
+      vcAC = new (window.AudioContext || window.webkitAudioContext)();
+    } catch (e) { vcAC = null; }
+    return vcAC;
+  }
+  function vcResumeAudio() {
+    var ctx = vcGetAudioContext();
+    if (ctx && ctx.state === "suspended") { try { ctx.resume(); } catch (e) {} }
+    try { if (AC && AC.state === "suspended") AC.resume(); } catch (e) {}
+  }
+  function vcInSoloGame() {
+    return (typeof mmMode !== "undefined" && mmMode === "solo" && started);
+  }
+  function vcInRoom() {
+    return (typeof mmRoom !== "undefined" && !!mmRoom);
+  }
+  function vcMyIndex() {
+    for (var i = 0; i < vcRoomPlayers.length; i++) if (vcRoomPlayers[i].id === mmMyId) return i;
+    return -1;
+  }
+  function vcPeerAllowed(id) {
+    if (vcRoomPlayers.length <= 12) return true;
+    var idx = -1;
+    for (var i = 0; i < vcRoomPlayers.length; i++) if (vcRoomPlayers[i].id === id) idx = i;
+    if (idx === -1) return false;
+    if (idx >= 12) return false;
+    if (vcMyIndex() >= 12) return false;
+    return true;
+  }
+  function vcSendRtc(to, kind, data) {
+    if (typeof mmSend !== "function") return false;
+    return mmSend({ type: "rtc", to: to, kind: kind, data: data });
+  }
+  function vcCreatePc(peerId) {
+    if (vcPeers[peerId]) return vcPeers[peerId].pc;
+    if (!vcPeerAllowed(peerId)) return null;
+    var pc = null;
+    try {
+      pc = new RTCPeerConnection({ iceServers: [{ urls: "stun:stun.l.google.com:19302" }] });
+    } catch (e) { return null; }
+    var rec = { pc: pc, audio: null, analyser: null, speaking: false, lastLevel: 0 };
+    vcPeers[peerId] = rec;
+    pc.onicecandidate = function (ev) {
+      if (ev.candidate) vcSendRtc(peerId, "ice", ev.candidate);
+    };
+    pc.ontrack = function (ev) {
+      var stream = ev.streams && ev.streams[0] ? ev.streams[0] : ev.stream;
+      if (!stream) return;
+      var audio = document.createElement("audio");
+      audio.autoplay = true; audio.playsInline = true;
+      audio.srcObject = stream;
+      audio.setAttribute("data-peer", peerId);
+      document.body.appendChild(audio);
+      rec.audio = audio;
+      try {
+        var ctx = vcGetAudioContext();
+        if (ctx) {
+          var src = ctx.createMediaStreamSource(stream);
+          var an = ctx.createAnalyser(); an.fftSize = 512;
+          src.connect(an);
+          rec.analyser = an;
+        }
+      } catch (e) {}
+      vcResumeAudio();
+      try { audio.play && audio.play(); } catch (e) {}
+    };
+    pc.onconnectionstatechange = function () {
+      if (pc.connectionState === "connected") vcResumeAudio();
+    };
+    if (vcStream) {
+      try {
+        var tracks = vcStream.getTracks();
+        for (var i = 0; i < tracks.length; i++) pc.addTrack(tracks[i], vcStream);
+      } catch (e) {}
+    }
+    return pc;
+  }
+  function vcConnectToPeers() {
+    if (!vcEnabled || !vcStream) return;
+    if (!vcInRoom()) return;
+    var players = vcRoomPlayers;
+    for (var i = 0; i < players.length; i++) {
+      var pid = players[i].id;
+      if (!pid || pid === mmMyId) continue;
+      if (!vcPeerAllowed(pid)) continue;
+      if (vcPeers[pid] && vcPeers[pid].pc) continue;
+      // deterministic initiator: lower id offers
+      var iAmInitiator = String(mmMyId) < String(pid);
+      var pc = vcCreatePc(pid);
+      if (!pc) continue;
+      if (iAmInitiator) {
+        try {
+          pc.createOffer().then(function (offer) {
+            return pc.setLocalDescription(offer).then(function () {
+              vcSendRtc(pid, "offer", offer);
+            });
+          }).catch(function () {});
+        } catch (e) {}
+      }
+    }
+    vcUpdateIndicator();
+  }
+  function vcClosePeer(id) {
+    var rec = vcPeers[id];
+    if (!rec) return;
+    try { if (rec.pc) rec.pc.close(); } catch (e) {}
+    try { if (rec.audio) { rec.audio.pause(); rec.audio.srcObject = null; rec.audio.remove(); } } catch (e) {}
+    delete vcPeers[id];
+  }
+  function vcCloseAllPeers() {
+    for (var id in vcPeers) vcClosePeer(id);
+    vcPeers = {};
+  }
+  function vcStopStream() {
+    if (vcStream) {
+      try {
+        var tracks = vcStream.getTracks();
+        for (var i = 0; i < tracks.length; i++) { try { tracks[i].stop(); } catch (e) {} }
+      } catch (e) {}
+      vcStream = null;
+    }
+  }
+  function vcSetEnabled(on) {
+    if (on) {
+      if (!vcCheckSupport()) { vcToast(vcUnsupportedText); return; }
+      if (vcServerUnsupported) { vcToast("Голосовой чат недоступен на этом сервере"); return; }
+      if (typeof mmWs === "undefined" || !mmWs || mmWs.readyState !== 1) {
+        // allow mic in menu without WS? spec: V works in menu. Enable mic locally, peers connect on join.
+        // but if in solo game, already handled. Here we allow.
+      }
+      if (!vcConfirmed) { vcPendingToggle = true; vcShowModal(); return; }
+      vcRequestMic();
+    } else {
+      vcEnabled = false;
+      vcCloseAllPeers();
+      vcStopStream();
+      try { if (typeof mmSend === "function") mmSend({ type: "voice", on: false }); } catch (e) {}
+      vcUpdateIndicator();
+    }
+  }
+  function vcRequestMic() {
+    if (!vcCheckSupport()) { vcToast(vcUnsupportedText); return; }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { vcToast(vcUnsupportedText); return; }
+    navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }).then(function (stream) {
+      vcStream = stream;
+      vcEnabled = true;
+      vcConfirmed = true; vcStorageSet("vc_confirmed", "1");
+      try { if (typeof mmSend === "function") mmSend({ type: "voice", on: true }); } catch (e) {}
+      vcUpdateIndicator();
+      vcConnectToPeers();
+    }).catch(function () {
+      vcEnabled = false;
+      vcToast("Микрофон недоступен — проверьте разрешение в браузере");
+      vcUpdateIndicator();
+    });
+  }
+  function VC_toggle() {
+    if (vcInSoloGame()) { vcToast("Голосовой чат доступен только в мультиплеере"); return; }
+    if (!vcCheckSupport()) { vcToast(vcUnsupportedText); return; }
+    if (vcServerUnsupported) { vcToast("Голосовой чат недоступен на этом сервере"); return; }
+    vcResumeAudio();
+    if (vcEnabled) vcSetEnabled(false);
+    else vcSetEnabled(true);
+  }
+  function VC_onRtc(m) {
+    if (!m || !m.from || !m.kind) return;
+    if (!vcEnabled && !vcStream) {
+      // still need to handle if we have no mic? ignore offers until mic on, but store? Simplest: ignore.
+      // If peer offers and we are not enabled, do not create pc.
+      return;
+    }
+    if (!vcPeerAllowed(m.from)) return;
+    var pc = vcCreatePc(m.from);
+    if (!pc) return;
+    try {
+      if (m.kind === "offer") {
+        pc.setRemoteDescription(new RTCSessionDescription(m.data)).then(function () {
+          return pc.createAnswer();
+        }).then(function (answer) {
+          return pc.setLocalDescription(answer).then(function () {
+            vcSendRtc(m.from, "answer", answer);
+          });
+        }).catch(function () {});
+      } else if (m.kind === "answer") {
+        pc.setRemoteDescription(new RTCSessionDescription(m.data)).catch(function () {});
+      } else if (m.kind === "ice") {
+        pc.addIceCandidate(new RTCIceCandidate(m.data)).catch(function () {});
+      }
+    } catch (e) {}
+  }
+  function VC_onVoice(m) {
+    if (!m || !m.id) return;
+    if (!m.on) return;
+    if (!vcEnabled) return;
+    var rec = vcPeers[m.id];
+    if (rec && rec.pc && rec.pc.connectionState === "connected") return;
+    // If we are the initiator for this peer, re-offer: the peer may have ignored
+    // the first offer because its microphone was still off.
+    if (String(mmMyId) < String(m.id)) {
+      if (rec) vcClosePeer(m.id);
+      vcConnectToPeers();
+    }
+  }
+  function VC_onRoomPlayers(players) {
+    vcRoomPlayers = players || [];
+    // cleanup peers not in room
+    var ids = {};
+    for (var i = 0; i < vcRoomPlayers.length; i++) ids[vcRoomPlayers[i].id] = true;
+    for (var pid in vcPeers) if (!ids[pid]) vcClosePeer(pid);
+    if (vcRoomPlayers.length > 12 && !vcLimitNotified) {
+      vcLimitNotified = true;
+      vcToast("В комнате больше 12 игроков — голос только для первых 12");
+    }
+    if (vcRoomPlayers.length <= 12) vcLimitNotified = false;
+    if (vcEnabled) vcConnectToPeers();
+    vcUpdateIndicator();
+  }
+  function VC_onServerError(txt) {
+    var t = String(txt || "").toLowerCase();
+    if (t.indexOf("rtc") !== -1 || t.indexOf("voice") !== -1 || t.indexOf("не поддерживается") !== -1) {
+      vcServerUnsupported = true;
+      vcToast("Голосовой чат недоступен на этом сервере");
+    }
+  }
+  function VC_cleanup() {
+    vcCloseAllPeers();
+    vcStopStream();
+    vcEnabled = false;
+    vcRoomPlayers = [];
+    vcHideModal();
+    vcPendingToggle = false;
+    vcUpdateIndicator();
+  }
+  function VC_tick(dt) {
+    // speaking detection
+    var buf = null;
+    for (var id in vcPeers) {
+      var rec = vcPeers[id];
+      if (!rec.analyser) continue;
+      try {
+        if (!buf) buf = new Uint8Array(rec.analyser.frequencyBinCount);
+        rec.analyser.getByteFrequencyData(buf);
+        var sum = 0;
+        for (var i = 0; i < buf.length; i++) sum += buf[i];
+        var avg = sum / buf.length;
+        var speaking = avg > 12;
+        if (speaking !== rec.speaking) {
+          rec.speaking = speaking;
+          // highlight in lobby + tab
+          try {
+            var els = document.querySelectorAll('[data-pid="' + id + '"]');
+            for (var j = 0; j < els.length; j++) {
+              if (speaking) els[j].classList.add("speaking");
+              else els[j].classList.remove("speaking");
+            }
+          } catch (e) {}
+        }
+      } catch (e) {}
+    }
+  }
+  function vcInit() {
+    vcCheckSupport();
+    if (vcStorageGet("vc_confirmed") === "1") vcConfirmed = true;
+    vcUpdateIndicator();
+    var en = $("vc-enable"), cn = $("vc-cancel");
+    if (en) en.addEventListener("click", function () { vcHideModal(); vcConfirmed = true; vcStorageSet("vc_confirmed", "1"); vcPendingToggle = false; vcRequestMic(); });
+    if (cn) cn.addEventListener("click", function () { vcHideModal(); vcPendingToggle = false; });
+    document.addEventListener("keydown", function (e) {
+      if (e.code !== "KeyV") return;
+      if (typeof mmIsTypingTarget === "function" && mmIsTypingTarget(e)) return;
+      var a = document.activeElement;
+      if (a) {
+        var tag = (a.tagName || "").toUpperCase();
+        if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      }
+      e.preventDefault();
+      VC_toggle();
+    });
+    document.addEventListener("click", function () { vcResumeAudio(); }, true);
+    document.addEventListener("keydown", function () { vcResumeAudio(); }, true);
+    window.addEventListener("beforeunload", function () { VC_cleanup(); });
+    window.addEventListener("pagehide", function () { VC_cleanup(); });
+  }
+
+  mmInit();
+  vcInit();
+  updateHud();
+  refreshMissionHud();
+  updateCamera(1);
+  tick();
+})();
+
+</script>
+</body>
+</html>
