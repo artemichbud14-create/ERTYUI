@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Syntax check (server.js + inline script in index.html)
+        run: |
+          node --check server.js
+          node scripts/check-inline.js
+
+      - name: Smoke test (/health, static files)
+        run: |
+          PORT=18080 node server.js &
+          SERVER_PID=$!
+          trap 'kill $SERVER_PID 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:18080/health; then break; fi
+            sleep 1
+          done
+          echo
+          curl -fsS http://127.0.0.1:18080/health | grep -q '"ok":true'
+          curl -fsS http://127.0.0.1:18080/ | grep -qi 'GTA'
+          curl -fsS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:18080/three.min.js | grep -q '200'
+          echo "Smoke test passed"

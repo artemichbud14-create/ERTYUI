@@ -1,0 +1,15 @@
+# Render Blueprint — deploy the game server (static + WebSocket) as one service.
+# Usage: Render dashboard -> New -> Blueprint -> pick this repository -> Apply.
+# The public URL (https://gta-online-xxxx.onrender.com) is the ONLY address
+# where multiplayer works; GitHub Pages serves static files only.
+services:
+  - type: web
+    name: gta-online
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: PORT
+        value: 8080

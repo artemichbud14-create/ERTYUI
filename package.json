@@ -1,0 +1,14 @@
+{
+  "name": "gta-online",
+  "version": "1.0.0",
+  "private": true,
+  "description": "GTA: San Andreas Online (HTML/Three.js) — static game + WebSocket multiplayer server, zero npm dependencies",
+  "main": "server.js",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "check": "node --check server.js && node scripts/check-inline.js"
+  }
+}

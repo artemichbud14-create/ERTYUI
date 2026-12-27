@@ -188,12 +188,12 @@
 <div id="mm-chat-feed"></div>
 <input id="mm-chat-input" maxlength="120" placeholder="Сообщение... Enter — отправить, Esc — закрыть" autocomplete="off">
 <div id="mm-tab"><h3>ИГРОКИ В КОМНАТЕ</h3><div id="mm-tab-list"></div></div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js"></script>
+<script src="three.min.js"></script>
 <script>
 (function () {
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
-  if (typeof THREE === "undefined") { $("start").innerHTML = "<h1>GTA</h1><h2>SAN ANDREAS · HTML 3D</h2><p>Не загрузился three.js с CDN. Нужен интернет при первом открытии.</p>"; return; }
+  if (typeof THREE === "undefined") { $("start").innerHTML = "<h1>GTA</h1><h2>SAN ANDREAS · HTML 3D</h2><p>Не загрузился three.min.js (файл должен лежать рядом с index.html).</p>"; return; }
   var rand = function (a, b) { return a + Math.random() * (b - a); };
   var pick = function (a) { return a[Math.floor(Math.random() * a.length)]; };
   var clamp = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
@@ -2158,6 +2158,7 @@
     if (iv) iv.addEventListener("click", function () {
       if (!mmRoom) return;
       var link = location.protocol + "//" + location.host + "/?room=" + mmRoom.code;
+      try { if (mmServerBase && mmWsUrl && mmServerBase !== location.protocol + "//" + location.host) link += "&server=" + encodeURIComponent(String(mmWsUrl).replace(/\/ws$/, "").replace(/\/$/, "")); } catch (e) {}
       function done() { var m = $("mm-lobby-msg"); if (m) m.textContent = "Ссылка скопирована"; }
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(link).then(done, done);
       else { try { var ta = document.createElement("textarea"); ta.value = link; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); document.body.removeChild(ta); } catch (e) {} done(); }
